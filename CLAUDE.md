@@ -40,7 +40,7 @@ GBIF is not used for photos (its occurrence search is rate limited). Claude find
 
 ### Open-Meteo — Rain Waterings
 
-`src/rain.ts` reads daily rain totals (inches, `America/Los_Angeles` days) for the garden's ZIP code, 94123, from `https://api.open-meteo.com/v1/forecast` (no authentication). Each day with more than 1 inch of rain is logged as a garden irrigation run with its `rain_date` set; the column is unique, so a day is never logged twice. It checks the last 3 full days, so a skipped run is caught up.
+`src/rain.ts` reads daily rain totals (inches, in the garden's local days) for the garden's ZIP code (`GARDEN_ZIP`) from `https://api.open-meteo.com/v1/forecast` (no authentication). The forecast API takes coordinates, so the ZIP is first looked up with Open-Meteo's geocoding (`https://geocoding-api.open-meteo.com/v1/search?name=<zip>&countryCode=US`), which also gives the timezone. Each day with more than half an inch of rain (`RAIN_WATERING_INCHES`) is logged as a garden irrigation run with its `rain_date` set; the column is unique, so a day is never logged twice. It checks the last 3 full days, so a skipped run is caught up.
 
 ### Vercel Cron Jobs
 
@@ -64,6 +64,7 @@ GBIF is not used for photos (its occurrence search is rate limited). Claude find
 | `DATABASE_URL` | No | External Postgres URL. If unset, PGlite is used. |
 | `PGLITE_DIR` | No | Directory for PGlite data files. Defaults to `./pglite`. |
 | `CRON_SECRET` | Production | Bearer token Vercel sends to `/cron/*` routes. |
+| `GARDEN_ZIP` | Production | US ZIP code of the garden, for the daily rain check. |
 | `VERCEL_ENV` | No | Set by Vercel (`preview`, `production`). Used to gate preview auth. |
 
 ## Workflow

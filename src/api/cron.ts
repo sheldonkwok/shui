@@ -24,7 +24,9 @@ export const cronApp = new Hono()
   .basePath("/cron")
   .use(cronAuth)
   .get("/record-rain", async (c) => {
-    const recorded = await recordRainWaterings();
+    const zip = process.env.GARDEN_ZIP;
+    if (!zip) return c.text("GARDEN_ZIP is not set", 503);
+    const recorded = await recordRainWaterings(zip);
     return c.json({ recorded: recorded.map(({ date, inches }) => ({ date, inches })) });
   });
 

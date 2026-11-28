@@ -1,14 +1,8 @@
 import { type DBExecutor, getDB } from "./db.ts";
 import { irrigationRuns } from "./schema.ts";
 
-/** The garden is in ZIP 94123 (San Francisco's Marina); weather is looked up at its centre. */
-export const GARDEN_ZIP = "94123";
-const GARDEN_LATITUDE = 37.8003;
-const GARDEN_LONGITUDE = -122.4366;
-const GARDEN_TIMEZONE = "America/Los_Angeles";
-
 /** A day with more rain than this waters the garden, so it counts as an irrigation run. */
-export const RAIN_WATERING_INCHES = 1;
+export const RAIN_WATERING_INCHES = 0.5;
 
 /**
  * Days back the check looks, so a day is still logged if a scheduled check is skipped
@@ -17,6 +11,15 @@ export const RAIN_WATERING_INCHES = 1;
 const LOOKBACK_DAYS = 3;
 
 const OPEN_METEO_API = "https://api.open-meteo.com/v1/forecast";
+const OPEN_METEO_GEOCODING_API = "https://geocoding-api.open-meteo.com/v1/search";
+const REQUEST_TIMEOUT_MS = 10_000;
+
+export interface GardenLocation {
+  latitude: number;
+  longitude: number;
+  /** IANA timezone, e.g. America/Los_Angeles. Rain days are counted in it. */
+  timezone: string;
+}
 
 export interface RainDay {
   /** YYYY-MM-DD, local to the garden. */
@@ -26,33 +29,55 @@ export interface RainDay {
   endOfDay: Date;
 }
 
+interface GeocodingResponse {
+  results?: (GardenLocation & { postcodes?: string[] })[];
+}
+
 interface OpenMeteoDaily {
   utc_offset_seconds: number;
   daily: { time: string[]; precipitation_sum: (number | null)[] };
 }
 
-/** Today's date (YYYY-MM-DD) in the garden's timezone. */
-function gardenToday(now: Date): string {
-  // en-CA formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: GARDEN_TIMEZONE }).format(now);
+async function getJson<T>(url: string, name: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${name} request failed (${res.status})`);
+  return (await res.json()) as T;
 }
 
-/** Rain totals for the last few full days in the garden, oldest first. Today is left out since it isn't over. */
-export async function fetchRecentRain(now: Date = new Date()): Promise<RainDay[]> {
+/** Where a US ZIP code is, from Open-Meteo's geocoding (it searches postal codes too). */
+export async function locateZip(zip: string): Promise<GardenLocation> {
+  const params = new URLSearchParams({ name: zip, countryCode: "US", count: "10" });
+  const body = await getJson<GeocodingResponse>(
+    `${OPEN_METEO_GEOCODING_API}?${params}`,
+    "Open-Meteo geocoding",
+  );
+  const results = body.results ?? [];
+  // Prefer a place that lists this ZIP among its postcodes over a fuzzy name match.
+  const place = results.find((r) => r.postcodes?.includes(zip)) ?? results[0];
+  if (!place) throw new Error(`No location found for ZIP code ${zip}`);
+  return { latitude: place.latitude, longitude: place.longitude, timezone: place.timezone };
+}
+
+/** Today's date (YYYY-MM-DD) in `timezone`. */
+function localToday(now: Date, timezone: string): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now);
+}
+
+/** Rain totals for the last few full days at `location`, oldest first. Today is left out since it isn't over. */
+export async function fetchRecentRain(location: GardenLocation, now: Date = new Date()): Promise<RainDay[]> {
   const params = new URLSearchParams({
-    latitude: String(GARDEN_LATITUDE),
-    longitude: String(GARDEN_LONGITUDE),
+    latitude: String(location.latitude),
+    longitude: String(location.longitude),
     daily: "precipitation_sum",
     precipitation_unit: "inch",
-    timezone: GARDEN_TIMEZONE,
+    timezone: location.timezone,
     past_days: String(LOOKBACK_DAYS),
     forecast_days: "1",
   });
-  const res = await fetch(`${OPEN_METEO_API}?${params}`, { signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(`Open-Meteo request failed (${res.status})`);
-  const body = (await res.json()) as OpenMeteoDaily;
+  const body = await getJson<OpenMeteoDaily>(`${OPEN_METEO_API}?${params}`, "Open-Meteo");
 
-  const today = gardenToday(now);
+  const today = localToday(now, location.timezone);
   const offsetMs = body.utc_offset_seconds * 1000;
   return body.daily.time.flatMap((date, i) => {
     const inches = body.daily.precipitation_sum[i];
@@ -64,14 +89,15 @@ export async function fetchRecentRain(now: Date = new Date()): Promise<RainDay[]
 }
 
 /**
- * Logs an irrigation run for each recent day with more than an inch of rain, once per
- * day however often it runs. Returns the days newly logged.
+ * Logs an irrigation run for each recent day with more than half an inch of rain at
+ * the garden's ZIP code, once per day however often it runs. Returns the days newly logged.
  */
 export async function recordRainWaterings(
+  zip: string,
   now: Date = new Date(),
   db: DBExecutor = getDB(),
 ): Promise<RainDay[]> {
-  const days = await fetchRecentRain(now);
+  const days = await fetchRecentRain(await locateZip(zip), now);
   const recorded: RainDay[] = [];
   for (const day of days) {
     if (day.inches <= RAIN_WATERING_INCHES) continue;
