@@ -1,28 +1,58 @@
 "use client";
 
 import { cva } from "class-variance-authority";
-import { House, Trees } from "lucide-react";
-import { cls } from "../styles/palette.ts";
 import type { PlantLocation } from "../types.ts";
+import { HOSE_COIL, type PixelSprite, WATERING_CAN } from "./location-sprites.ts";
 
-// Mirrors the sprout button on the dirt strip's left edge (top = 52 + 10 - 28).
-const group = cva("absolute top-[34px] left-[28px] z-[11] flex rounded-md overflow-hidden shadow-sm");
-const option = cva(
-  "w-8 h-7 flex items-center justify-center border-none cursor-pointer transition-colors duration-200",
-  {
-    variants: {
-      active: {
-        true: [cls.bgPrimaryGreen, "text-white"],
-        false: [cls.bgPageBackground, cls.textPrimaryGreen, cls.hoverBgHover],
-      },
-    },
-  },
+// Mirrors the sprout button on the dirt strip's right edge: top = panel top (52px) + dirt height (10px) - button height (32px).
+const button = cva(
+  "absolute top-[30px] left-[34px] z-[11] w-8 h-8 p-0 bg-transparent border-none cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+);
+const sprite = cva("block w-8 h-8");
+
+// The icon shows the current view: a watering can for house plants, a hose for the garden.
+const VIEWS = {
+  indoor: { sprite: WATERING_CAN, label: "House plants, switch to the garden", next: "outdoor" },
+  outdoor: { sprite: HOSE_COIL, label: "Garden, switch to house plants", next: "indoor" },
+} as const satisfies Record<PlantLocation, { sprite: PixelSprite; label: string; next: PlantLocation }>;
+
+/** Collapses each row into runs of one colour so a sprite draws with a few hundred rects, not 1,024. */
+function toRuns({ palette, rows }: PixelSprite) {
+  const runs: { x: number; y: number; w: number; fill: string }[] = [];
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const key = row[x]!;
+      let w = 1;
+      while (row[x + w] === key) w++;
+      const fill = palette[key];
+      if (fill) runs.push({ x, y, w, fill });
+      x += w;
+    }
+  });
+  return runs;
+}
+
+const RUNS = new Map<PixelSprite, ReturnType<typeof toRuns>>(
+  [WATERING_CAN, HOSE_COIL].map((s) => [s, toRuns(s)]),
 );
 
-const OPTIONS = [
-  { value: "indoor", label: "Indoor plants", Icon: House },
-  { value: "outdoor", label: "Outdoor garden", Icon: Trees },
-] as const;
+function PixelIcon({ sprite: s }: { sprite: PixelSprite }) {
+  const size = s.rows.length;
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+      className={sprite()}
+    >
+      {RUNS.get(s)!.map(({ x, y, w, fill }) => (
+        <rect key={`${x},${y}`} x={x} y={y} width={w} height={1} fill={fill} />
+      ))}
+    </svg>
+  );
+}
 
 interface LocationToggleProps {
   value: PlantLocation;
@@ -30,21 +60,16 @@ interface LocationToggleProps {
 }
 
 export function LocationToggle({ value, onChange }: LocationToggleProps) {
+  const view = VIEWS[value];
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a pair of toggle buttons, not a form fieldset
-    <div className={group()} role="group" aria-label="Plant location">
-      {OPTIONS.map(({ value: optionValue, label, Icon }) => (
-        <button
-          key={optionValue}
-          type="button"
-          aria-label={label}
-          aria-pressed={value === optionValue}
-          onClick={() => onChange(optionValue)}
-          className={option({ active: value === optionValue })}
-        >
-          <Icon size={16} />
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      aria-label={view.label}
+      title={view.label}
+      onClick={() => onChange(view.next)}
+      className={button()}
+    >
+      <PixelIcon sprite={view.sprite} />
+    </button>
   );
 }

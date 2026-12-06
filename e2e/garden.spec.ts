@@ -20,18 +20,21 @@ test.describe("Outdoor garden", () => {
     await page.goto("/");
     await expect(page.getByText("E2E Outdoor Rose")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Outdoor garden" }).click();
+    await page.getByRole("button", { name: "House plants, switch to the garden" }).click();
     await expect(page.getByText("E2E Outdoor Rose")).toBeVisible();
     await expect(page.getByText("Irrigation")).toBeVisible();
 
     // The chosen view survives a full page load.
     await page.reload();
     await expect(page.getByText("E2E Outdoor Rose")).toBeVisible();
+
+    await page.getByRole("button", { name: "Garden, switch to house plants" }).click();
+    await expect(page.getByText("E2E Outdoor Rose")).toHaveCount(0);
   });
 
   test("logs an irrigation run for the whole garden", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Outdoor garden" }).click();
+    await page.getByRole("button", { name: "House plants, switch to the garden" }).click();
 
     await page.getByRole("button", { name: "Log irrigation run" }).click();
 
@@ -49,7 +52,7 @@ test.describe("Outdoor garden", () => {
     });
 
     await page.goto("/");
-    await page.getByRole("button", { name: "Outdoor garden" }).click();
+    await page.getByRole("button", { name: "House plants, switch to the garden" }).click();
 
     // The month pickers default to this month, so the new chore is due now.
     await page.getByRole("button", { name: "Add a chore" }).click();
