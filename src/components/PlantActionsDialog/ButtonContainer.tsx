@@ -10,11 +10,11 @@ import { WheelSelect } from "../ui/WheelSelect.tsx";
 const waterButton = cva([
   cls.bgWaterBlue,
   cls.hoverBgWaterBlueDark,
-  "flex-1 min-h-[76px] flex items-center justify-center text-white border-none rounded transition-colors active:translate-y-px [&>svg]:fill-white/0 [&>svg]:transition-[fill] [&>svg]:duration-1000 hover:[&>svg]:animate-[fill-pulse_1s_ease-in-out_infinite] disabled:opacity-40 disabled:cursor-not-allowed",
+  "flex-1 min-h-[76px] flex items-center justify-center text-white border-none rounded-lg shadow-[inset_0_-3px_0_rgba(0,0,0,0.12)] transition-colors active:translate-y-px [&>svg]:fill-white/0 [&>svg]:transition-[fill] [&>svg]:duration-1000 hover:[&>svg]:animate-[fill-pulse_1s_ease-in-out_infinite] disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
 const buttonContainer = cva([
-  cls.bgPageBackground,
-  "w-[104px] min-[480px]:w-[122px] box-border flex-shrink-0 mt-[18px] pt-0 pr-2.5 pb-[18px] pl-2.5 min-[480px]:pr-3.5 min-[480px]:pl-3.5 flex flex-col gap-2.5 border-l border-[#e5e7eb]",
+  "w-[104px] min-[480px]:w-[122px] box-border flex-shrink-0 mt-[18px] pt-0 pr-2.5 pb-[18px] pl-2.5 min-[480px]:pr-3.5 min-[480px]:pl-3.5 flex flex-col gap-2.5 border-l",
+  cls.borderPaperDivider,
 ]);
 const delayGroupButton = cva([
   "inline-flex h-9 flex-1 items-center justify-center rounded-md border bg-transparent transition-colors",
@@ -118,7 +118,7 @@ export function ButtonContainer({ plantId, loggedIn, open, onOpenChange }: Butto
         <Sprout
           size={18}
           fill={fertilizeToggled ? colors.lightGreen : "none"}
-          color={fertilizeToggled ? colors.lightGreen : undefined}
+          color={fertilizeToggled ? colors.lightGreen : colors.primaryGreen}
         />
       </Toggle>
       <div className={delayRow()}>

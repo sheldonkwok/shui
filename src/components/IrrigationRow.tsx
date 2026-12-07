@@ -13,7 +13,7 @@ import { getExpectedDayRatio } from "../water-utils.ts";
 const row = cva("flex items-center gap-3 h-[46px] pl-3 pr-[18px]");
 const gaugeTrack = cva([
   cls.bgBorderList,
-  "w-1 h-6 rounded-full flex flex-col justify-end overflow-hidden shrink-0",
+  "w-[5px] h-6 rounded-full flex flex-col justify-end overflow-hidden shrink-0",
 ]);
 const label = cva([cls.textPrimaryGreen, "flex-1 min-w-0 font-medium text-base truncate"]);
 const lastRun = cva([cls.textSecondary, "text-[13px] whitespace-nowrap"]);

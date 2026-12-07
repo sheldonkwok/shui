@@ -13,3 +13,11 @@ export function getExpectedDayRatio(
   const elapsedRatio = (avgWateringIntervalDays - daysUntilNextWatering) / avgWateringIntervalDays;
   return Math.min(Math.max(elapsedRatio, 0), 1);
 }
+
+/** Thirst band: 0 = thirsty (due within a day), 1 = coming up, 2 = settled. */
+export function thirstBand(daysUntilNextWatering: number | null): number {
+  if (daysUntilNextWatering === null) return 2;
+  if (daysUntilNextWatering <= 1) return 0;
+  if (daysUntilNextWatering <= 3) return 1;
+  return 2;
+}

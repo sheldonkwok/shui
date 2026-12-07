@@ -17,6 +17,11 @@ const iconButton = cva([
   cls.hoverBgHover,
   "w-7 h-7 flex items-center justify-center rounded border-none bg-transparent cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
+const deleteButton = cva([
+  cls.textSecondary,
+  cls.hoverBgHover,
+  "w-7 h-7 flex items-center justify-center rounded border-none bg-transparent cursor-pointer transition-colors hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed",
+]);
 const list = cva("list-none p-0 m-0");
 const choreRow = cva("flex items-center gap-2 min-h-[40px] pl-1.5 pr-[14px]", {
   variants: {
@@ -232,7 +237,7 @@ export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
               {loggedIn && (
                 <button
                   type="button"
-                  className={iconButton()}
+                  className={deleteButton()}
                   onClick={() => remove(chore)}
                   disabled={pending}
                   aria-label={`Delete ${chore.title}`}

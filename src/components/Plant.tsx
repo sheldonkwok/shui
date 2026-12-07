@@ -5,7 +5,7 @@ import { useState } from "react";
 import { cls, colors } from "../styles/palette.ts";
 import type { PlantWithStats } from "../types.ts";
 import { formatCalendarDaysAgo } from "../utils.ts";
-import { getExpectedDayRatio } from "../water-utils.ts";
+import { getExpectedDayRatio, thirstBand } from "../water-utils.ts";
 import { PlantActionsDialog } from "./PlantActionsDialog";
 
 interface PlantProps {
@@ -18,17 +18,22 @@ const gapSpacer = cva("h-[14px]");
 const plantItem = cva("flex items-center gap-3 h-[46px] pl-3 pr-[18px]");
 const gaugeTrack = cva([
   cls.bgBorderList,
-  "w-1 h-6 rounded-full flex flex-col justify-end overflow-hidden shrink-0",
+  "w-[5px] h-6 rounded-full flex flex-col justify-end overflow-hidden shrink-0",
 ]);
 const plantName = cva([
   cls.textPrimaryGreen,
   "flex-1 min-w-0 bg-transparent border-none text-left font-medium text-base truncate select-none cursor-pointer focus:outline-none active:bg-transparent [-webkit-tap-highlight-color:transparent]",
 ]);
 const speciesLabel = cva([cls.textSecondary, "text-[13px] italic truncate max-w-[45%] select-none"]);
-const lastWatered = cva([
-  cls.textSecondary,
+const lastWatered = cva(
   "bg-transparent border-none text-left text-[13px] whitespace-nowrap flex items-center cursor-pointer select-none focus:outline-none active:bg-transparent [-webkit-tap-highlight-color:transparent]",
-]);
+  {
+    variants: {
+      // Due plants read in water blue so the ones to water today stand out.
+      thirsty: { true: [cls.textWaterBlueDark, "font-medium"], false: cls.textSecondary },
+    },
+  },
+);
 
 const formatLastWatered = (date: Date | null) => {
   if (!date) return "Never watered";
@@ -39,6 +44,7 @@ export function Plant({ plant, gap = false }: PlantProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const ratio = getExpectedDayRatio(plant.daysUntilNextWatering, plant.avgWateringIntervalDays);
   const outdoor = plant.location === "outdoor";
+  const thirsty = !outdoor && thirstBand(plant.daysUntilNextWatering) === 0;
 
   return (
     <>
@@ -61,7 +67,7 @@ export function Plant({ plant, gap = false }: PlantProps) {
         {outdoor ? (
           plant.species && <span className={speciesLabel()}>{plant.species}</span>
         ) : (
-          <button type="button" className={lastWatered()} onClick={() => setIsDialogOpen(true)}>
+          <button type="button" className={lastWatered({ thirsty })} onClick={() => setIsDialogOpen(true)}>
             {formatLastWatered(plant.lastWatered)}
           </button>
         )}

@@ -8,6 +8,7 @@ import { usePlantLocation } from "../hooks/usePlantLocation.ts";
 import { useSession } from "../hooks/useSession.ts";
 import { cls } from "../styles/palette.ts";
 import type { ChoreWithStatus, IrrigationSummary, PlantWithStats } from "../types.ts";
+import { thirstBand } from "../water-utils.ts";
 import { ChoreList } from "./ChoreList.tsx";
 import { IrrigationRow } from "./IrrigationRow.tsx";
 import { LocationToggle } from "./LocationToggle.tsx";
@@ -59,14 +60,6 @@ const DIRT_STYLE: React.CSSProperties = {
   backgroundSize: "68px 100%",
   borderTop: "3px solid color-mix(in oklch, #d8b88b 78%, #1e3f2b)",
 };
-
-/** Thirst band: 0 = thirsty, 1 = coming up, 2 = settled. */
-function thirstBand(daysUntilNextWatering: number | null): number {
-  if (daysUntilNextWatering === null) return 2;
-  if (daysUntilNextWatering <= 1) return 0;
-  if (daysUntilNextWatering <= 3) return 1;
-  return 2;
-}
 
 /** Flags rows where the thirst band changes so a silent gap can be rendered. Expects plants already sorted thirstiest-first. */
 function withBandGaps(plants: PlantWithStats[]) {
