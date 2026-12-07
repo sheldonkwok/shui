@@ -6,9 +6,11 @@ import { apiClient } from "../../api/client.ts";
 import { cls } from "../../styles/palette.ts";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/Popover.tsx";
 
-const speciesInput = cva(
+const speciesInput = cva([
+  cls.textMuted,
   "text-sm font-normal italic w-full border-0 border-b-2 bg-transparent focus:outline-none",
-);
+  cls.placeholderFaint,
+]);
 const speciesError = cva("text-[11px] leading-tight text-red-700 not-italic");
 const speciesInputReadOnly = cva("border-b-transparent cursor-pointer hover:opacity-70");
 const speciesInputEditing = cva(["cursor-text", cls.borderBPrimaryGreen]);

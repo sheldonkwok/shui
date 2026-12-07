@@ -52,6 +52,8 @@ export const cls = {
   // Water blue
   bgWaterBlue: "bg-[#6d94c5]",
   hoverBgWaterBlueDark: "hover:bg-[#357abd]",
+  // Text on the cream paper; the lighter waterBlue is too low-contrast for text.
+  textWaterBlueDark: "text-[#357abd]",
 
   // Toggle (tan/beige)
   bgToggleActive: "bg-[#d8b88b]",
@@ -64,8 +66,14 @@ export const cls = {
   hoverBgRepotHover: "hover:bg-[#e7ecf1]",
   borderRepotActive: "border-[#6e8095]",
 
+  // Dialog: green-tinted scrim, soft green shadow, paper-tone divider
+  bgDialogOverlay: "bg-[#1e3f2b]/35",
+  shadowDialog: "shadow-[0_12px_40px_rgba(30,63,43,0.18)]",
+  borderPaperDivider: "border-[#efe4d2]",
+
   // Neutrals
   textSecondary: "text-[#999]",
+  placeholderFaint: "placeholder:text-[#bbb]",
   textMuted: "text-[#6c757d]",
   textIcon: "text-[#666]",
   borderInput: "border-[#ddd]",
