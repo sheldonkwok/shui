@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { vi } from "vitest";
 import { getDB } from "./db.ts";
 import {
   choreCompletions,
@@ -60,4 +61,40 @@ export async function seedWatering(
 export async function seedDelay(plantId: number, numDays: number, dateAdded: Date) {
   const db = getDB();
   await db.insert(plantDelays).values({ plantId, numDays, dateAdded });
+}
+
+/** A test garden location, standing in for whatever GARDEN_ZIP geocodes to. */
+export const TEST_GARDEN = {
+  zip: "97201",
+  latitude: 45.5,
+  longitude: -122.69,
+  timezone: "America/Los_Angeles",
+};
+
+/**
+ * Stubs fetch with Open-Meteo's geocoding (TEST_GARDEN for any ZIP) and daily rain
+ * totals in Pacific Standard Time, keyed by date.
+ */
+export function mockOpenMeteo(
+  precipitation: Record<string, number | null>,
+  geocodingResults = [TEST_GARDEN],
+) {
+  const fetchMock = vi.fn(async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.hostname === "geocoding-api.open-meteo.com") {
+      return Response.json({
+        results: geocodingResults.map(({ zip, ...place }) => ({
+          name: "Testville",
+          postcodes: [zip],
+          ...place,
+        })),
+      });
+    }
+    return Response.json({
+      utc_offset_seconds: -8 * 60 * 60,
+      daily: { time: Object.keys(precipitation), precipitation_sum: Object.values(precipitation) },
+    });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
