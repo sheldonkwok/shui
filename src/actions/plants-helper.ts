@@ -80,7 +80,7 @@ export async function getWateringHistory(plantId: number, days: number) {
 export async function updateWatering(
   plantId: number,
   wateringId: number,
-  patch: { fertilized?: boolean; repot?: boolean },
+  patch: { fertilized?: boolean | undefined; repot?: boolean | undefined },
   db: DBExecutor = getDB(),
 ) {
   const updated = await db
