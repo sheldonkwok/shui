@@ -9,8 +9,8 @@ export interface SpeciesMatch {
   status: string;
   confidence: number;
   matchType: string;
-  family?: string;
-  genus?: string;
+  family?: string | undefined;
+  genus?: string | undefined;
 }
 
 export interface SpeciesLookup {

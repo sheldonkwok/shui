@@ -1,4 +1,4 @@
-import { arktypeValidator } from "@hono/arktype-validator";
+import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -29,23 +29,23 @@ const wateringParamSchema = type({ id: positiveId, wateringId: positiveId });
 
 // Keeps the 400 error bodies the client already receives for a bad route ID.
 const plantIdValidator = () =>
-  arktypeValidator("param", plantParamSchema, (result, c) => {
+  sValidator("param", plantParamSchema, (result, c) => {
     if (!result.success) return c.json({ error: "Invalid plant ID" }, 400);
     return undefined;
   });
 const wateringIdValidator = () =>
-  arktypeValidator("param", wateringParamSchema, (result, c) => {
+  sValidator("param", wateringParamSchema, (result, c) => {
     if (!result.success) return c.json({ error: "Invalid ID" }, 400);
     return undefined;
   });
 
 export const plantsRouter = new Hono()
-  .post("/", arktypeValidator("json", addPlantSchema), async (c) => {
+  .post("/", sValidator("json", addPlantSchema), async (c) => {
     const { name, location } = c.req.valid("json");
     const [plant] = await getDB().insert(plants).values({ name, location }).returning();
     return c.json({ ok: true, id: plant!.id }, 201);
   })
-  .post("/:id/water", plantIdValidator(), arktypeValidator("json", wateringSchema), async (c) => {
+  .post("/:id/water", plantIdValidator(), sValidator("json", wateringSchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { fertilized } = c.req.valid("json");
     const found = await getDB().transaction(async (tx) => {
@@ -78,7 +78,7 @@ export const plantsRouter = new Hono()
   .patch(
     "/:id/waterings/:wateringId",
     wateringIdValidator(),
-    arktypeValidator("json", editWateringSchema),
+    sValidator("json", editWateringSchema),
     async (c) => {
       const { id: plantId, wateringId } = c.req.valid("param");
       const { fertilized, repot } = c.req.valid("json");
@@ -104,7 +104,7 @@ export const plantsRouter = new Hono()
     if (!deleted) return c.json({ error: "Watering not found" }, 404);
     return c.json({ ok: true });
   })
-  .post("/:id/delay", plantIdValidator(), arktypeValidator("json", delaySchema), async (c) => {
+  .post("/:id/delay", plantIdValidator(), sValidator("json", delaySchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { numDays } = c.req.valid("json");
     // A new delay extends an active one by numDays; an expired one restarts from now.
@@ -122,14 +122,14 @@ export const plantsRouter = new Hono()
       });
     return c.json({ ok: true }, 201);
   })
-  .post("/:id/classify", plantIdValidator(), arktypeValidator("json", classifySchema), async (c) => {
+  .post("/:id/classify", plantIdValidator(), sValidator("json", classifySchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { species } = c.req.valid("json");
     const result = await classifyPlant(plantId, species);
     if ("error" in result) return c.json(result, 422);
     return c.json(result);
   })
-  .patch("/:id", plantIdValidator(), arktypeValidator("json", editPlantSchema), async (c) => {
+  .patch("/:id", plantIdValidator(), sValidator("json", editPlantSchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
 
     const { name, location } = c.req.valid("json");

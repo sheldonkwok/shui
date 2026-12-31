@@ -1,4 +1,4 @@
-import { arktypeValidator } from "@hono/arktype-validator";
+import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
@@ -17,7 +17,7 @@ const positiveId = type("string.integer.parse").to("number > 0");
 const choreParamSchema = type({ id: positiveId });
 
 const choreIdValidator = () =>
-  arktypeValidator("param", choreParamSchema, (result, c) => {
+  sValidator("param", choreParamSchema, (result, c) => {
     if (!result.success) return c.json({ error: "Invalid chore ID" }, 400);
     return undefined;
   });
@@ -27,7 +27,7 @@ export const gardenRouter = new Hono()
     await getDB().insert(irrigationRuns).values({});
     return c.json({ ok: true }, 201);
   })
-  .post("/chores", arktypeValidator("json", addChoreSchema), async (c) => {
+  .post("/chores", sValidator("json", addChoreSchema), async (c) => {
     const { title, startMonth, endMonth, plantId } = c.req.valid("json");
     if (plantId) {
       const [plant] = await getDB()

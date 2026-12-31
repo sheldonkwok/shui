@@ -15,7 +15,7 @@ function post(path: string, body?: unknown) {
   return app.request(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 }
 
