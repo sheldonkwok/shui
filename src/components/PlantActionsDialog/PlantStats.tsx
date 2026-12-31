@@ -4,11 +4,8 @@ import { notebook } from "../../styles/notebook.ts";
 import { cls } from "../../styles/palette.ts";
 import { calendarDaysAgo } from "../../utils.ts";
 
-// Rows share the parent's columns (icon, value, extra) so the values right-align
-// together and the "d" suffixes line up even when one carries a "~" prefix.
 const statsList = cva("grid grid-cols-[auto_auto_auto] justify-start gap-y-2");
 const statRow = cva(["col-span-3 grid grid-cols-subgrid items-center gap-x-2", cls.textMuted]);
-// Counters are jotted in pencil beside the icons.
 const statValue = cva([notebook.pencil, "justify-self-end text-[21px]"]);
 const delayValue = cva([notebook.pencil, "flex items-center gap-1 pl-1 text-[21px]"]);
 

@@ -15,7 +15,6 @@ import { PlantStats } from "./PlantStats.tsx";
 import { WateringEditPanel } from "./WateringEditPanel.tsx";
 import { WateringHistoryGrid } from "./WateringHistoryGrid.tsx";
 
-/** A wire paper clip holding the card to the journal, drawn over its top edge. */
 function Paperclip() {
   return (
     <svg
@@ -48,23 +47,17 @@ interface PlantActionsDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// An index card clipped onto the journal. The clip pokes above the card, so the content
-// clips to the rounded corners on an inner wrapper rather than on the dialog itself.
 const card = cva([cls.bgPageBackground, "p-0 overflow-visible"]);
 const paperclip = cva("absolute -top-4 left-1/2 -translate-x-1/2 -rotate-6 z-10 pointer-events-none");
-// Name on top, then stats beside the history grid so the squares sit level with the stats,
-// with the action buttons down the right. The name and stats column gives way when narrow.
 const actionsBody = cva(
   "grid grid-cols-[minmax(0,1fr)_auto_auto] grid-rows-[auto_1fr] overflow-hidden rounded-lg",
 );
-// The edit view takes over the whole card, so it stacks instead of splitting into columns.
 const editBody = cva("flex flex-col overflow-hidden rounded-lg");
 const leftPad = "pl-3.5 pr-2 min-[480px]:pl-5 min-[480px]:pr-3";
 const nameCell = cva(["col-start-1 row-start-1 min-w-0 pt-[18px]", leftPad]);
 const statsCell = cva(["col-start-1 row-start-2 min-w-0 pt-3.5 pb-[18px]", leftPad]);
 const historyCell = cva("col-start-2 row-start-2 pt-3.5 pl-1 pr-[18px] min-[480px]:pl-1.5");
 const buttonsCell = cva("col-start-3 row-start-1 row-span-2 flex");
-// Outdoor plants have no per-plant watering, so the name block gets the whole card.
 const outdoorBlock = cva("w-full box-border p-[18px] min-[480px]:px-5 flex flex-col gap-3.5 rounded-lg");
 const nameBlock = cva("flex flex-col gap-0.5");
 
@@ -87,13 +80,10 @@ export function PlantActionsDialog({
   const { waterings, reload } = useWaterings(plantId, open && !outdoor);
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  // Closing the dialog drops the user back on the plant list, so the next open
-  // always starts on the actions view.
   useEffect(() => {
     if (!open) setEditingId(null);
   }, [open]);
 
-  // Falls back to the actions view if the edited watering is gone (e.g. deleted).
   const editing = editingId === null ? undefined : waterings.find((w) => w.id === editingId);
 
   return (

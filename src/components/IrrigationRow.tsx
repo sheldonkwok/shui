@@ -27,7 +27,6 @@ interface IrrigationRowProps {
   loggedIn: boolean;
 }
 
-/** One gauge and button for the whole garden, since irrigation waters every outdoor plant at once. */
 export function IrrigationRow({ irrigation, loggedIn }: IrrigationRowProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);

@@ -13,16 +13,12 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
-// Every table enables row-level security with no policies, so Supabase's Data API
-// (anon/authenticated roles) can't read or write rows. The app connects as the
-// table owner, which bypasses RLS. schema.test.ts checks new tables do the same.
 export const plantLocation = pgEnum("plant_location", ["indoor", "outdoor"]);
 
 export const plants = pgTable("plants", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   species: text("species"),
-  // Outdoor plants are watered together by irrigation, so they have no per-plant waterings.
   location: plantLocation("location").default("indoor").notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
 }).enableRLS();
@@ -54,17 +50,11 @@ export const plantDelays = pgTable(
   (table) => [unique().on(table.plantId)],
 ).enableRLS();
 
-/** One hand-started run of the outdoor irrigation, which waters every outdoor plant at once. */
 export const irrigationRuns = pgTable("irrigation_runs", {
   id: serial("id").primaryKey(),
   runTime: timestamp("run_time", { withTimezone: true }).defaultNow().notNull(),
 }).enableRLS();
 
-/**
- * A yearly outdoor task, due each year from the start of `startMonth` to the end of
- * `endMonth` (1–12). The window may wrap the new year (e.g. Nov–Feb). A null plantId
- * means the chore is for the whole garden.
- */
 export const chores = pgTable("chores", {
   id: serial("id").primaryKey(),
   plantId: integer("plant_id").references(() => plants.id),

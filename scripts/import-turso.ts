@@ -7,15 +7,10 @@ function parseTursoTable(output: string): Record<string, string>[] {
   const lines = output.trim().split("\n");
   if (lines.length < 2) return [];
 
-  // Header has column names separated by whitespace
-  // But column names can be multi-word (e.g. "PLANT ID", "WATERING TIME")
-  // We need to figure out column boundaries from the header spacing
   const headerLine = lines[0];
   if (!headerLine) return [];
   const dataLines = lines.slice(1);
 
-  // Find column start positions by looking at where groups of non-space chars start
-  // after a gap of 2+ spaces (or start of line)
   const colStarts: number[] = [];
   let inGap = true;
   for (let i = 0; i < headerLine.length; i++) {
@@ -25,7 +20,6 @@ function parseTursoTable(output: string): Record<string, string>[] {
         inGap = false;
       }
     } else {
-      // Check if this is a multi-space gap (column separator) vs single space (within column name)
       if (i + 1 < headerLine.length && headerLine[i + 1] === " ") {
         inGap = true;
       }

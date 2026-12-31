@@ -24,7 +24,6 @@ test.describe("Outdoor garden", () => {
     await expect(page.getByText("E2E Outdoor Rose")).toBeVisible();
     await expect(page.getByText("Irrigation")).toBeVisible();
 
-    // The chosen view survives a full page load.
     await page.reload();
     await expect(page.getByText("E2E Outdoor Rose")).toBeVisible();
 
@@ -54,7 +53,6 @@ test.describe("Outdoor garden", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "House plants, switch to the garden" }).click();
 
-    // The month pickers default to this month, so the new chore is due now.
     await page.getByRole("button", { name: "Add a chore" }).click();
     await page.getByRole("textbox", { name: "Chore" }).fill("E2E Mulch beds");
     await page.getByRole("button", { name: "Add", exact: true }).click();

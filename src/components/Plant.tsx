@@ -12,11 +12,9 @@ import { ThirstGauge } from "./ThirstGauge.tsx";
 
 interface PlantProps {
   plant: PlantWithStats;
-  /** Renders a dotted pencil line before the row — marks a thirst-band change. */
   gap?: boolean;
 }
 
-// A dotted pencil line across the page marks a thirst-band change.
 const gapSpacer = cva("h-[23px] flex items-center pl-11 pr-[22px]");
 const gapLine = cva([cls.borderPencilLine, "flex-1 border-0 border-t-2 border-dotted"]);
 const plantItem = cva("flex items-center gap-3.5 h-[46px] pl-[30px] pr-5");
@@ -48,7 +46,6 @@ export function Plant({ plant, gap = false }: PlantProps) {
         </li>
       )}
       <li className={plantItem()}>
-        {/* Outdoor plants share the garden's irrigation gauge; keep the column so names align. */}
         <ThirstGauge ratio={ratio} hidden={outdoor} />
         <button type="button" className={plantName()} onClick={() => setIsDialogOpen(true)}>
           {plant.name}

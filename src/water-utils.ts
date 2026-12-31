@@ -1,8 +1,3 @@
-/**
- * How far the plant is through its own watering interval, 0 (just watered) to 1 (at or
- * past the expected watering day). Scales across the plant's full interval so a
- * long-interval plant still visibly fills in.
- */
 export function getExpectedDayRatio(
   daysUntilNextWatering: number | null,
   avgWateringIntervalDays: number | null,

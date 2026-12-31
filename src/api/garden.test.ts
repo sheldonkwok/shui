@@ -8,7 +8,6 @@ import { app } from "./index.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const thisMonth = new Date().getMonth() + 1;
-// A one-month window that never contains the current month.
 const otherMonth = (thisMonth % 12) + 1;
 
 function post(path: string, body?: unknown) {

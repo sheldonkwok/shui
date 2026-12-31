@@ -2,7 +2,6 @@ import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
 import { type DBExecutor, getDB } from "../db.ts";
 import { plantDelays, plants, wateringSummary, waterings } from "../schema.ts";
 
-// Days left on the plant's delay, or NULL when it has expired or was never set.
 const delayDaysLeft = sql`
   CASE
     WHEN EXTRACT(EPOCH FROM (NOW() - ${plantDelays.dateAdded})) / 86400
@@ -12,7 +11,6 @@ const delayDaysLeft = sql`
   END
 `;
 
-// Days until the plant's next watering (negative when overdue), or NULL with no watering data.
 const daysUntilNextWatering = sql<number | null>`
     CASE
       WHEN ${wateringSummary.avgIntervalDays} IS NOT NULL
@@ -32,7 +30,6 @@ const daysUntilNextWatering = sql<number | null>`
     END
   `;
 
-/** Active plants, thirstiest first (nulls last), with id as a stable tiebreaker. */
 export async function listPlants() {
   const data = await getDB()
     .select({
@@ -61,7 +58,6 @@ export async function refreshWateringSummary(db: DBExecutor = getDB()) {
   await db.refreshMaterializedView(wateringSummary);
 }
 
-/** Raw watering events for a plant within the last `days` days, oldest first. */
 export async function getWateringHistory(plantId: number, days: number) {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   return getDB()
@@ -76,7 +72,6 @@ export async function getWateringHistory(plantId: number, days: number) {
     .orderBy(asc(waterings.wateringTime));
 }
 
-/** Updates the flags on a single watering. Returns false if it isn't this plant's. */
 export async function updateWatering(
   plantId: number,
   wateringId: number,
@@ -91,7 +86,6 @@ export async function updateWatering(
   return updated.length > 0;
 }
 
-/** Removes a single watering. Returns false if it isn't this plant's. */
 export async function deleteWatering(plantId: number, wateringId: number, db: DBExecutor = getDB()) {
   const deleted = await db
     .delete(waterings)

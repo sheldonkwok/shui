@@ -6,11 +6,6 @@ interface RootProps {
   children: ReactNode;
 }
 
-// crypto.randomUUID() is only defined in secure contexts (https or localhost).
-// Waku's dev-mode RSC debug channel calls it unconditionally, which throws when
-// the dev server is reached over plain HTTP via a LAN IP (waku.config.ts sets
-// `server: { host: true }` for that). Polyfill it from crypto.getRandomValues,
-// which browsers expose regardless of secure-context status.
 const CRYPTO_RANDOM_UUID_POLYFILL = `
 if (typeof crypto !== "undefined" && typeof crypto.randomUUID !== "function" && typeof crypto.getRandomValues === "function") {
   crypto.randomUUID = function () {

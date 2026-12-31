@@ -55,7 +55,6 @@ export const gardenRouter = new Hono()
     await getDB().insert(choreCompletions).values({ choreId });
     return c.json({ ok: true }, 201);
   })
-  // Undoes the latest completion, for a chore that was ticked off by mistake.
   .delete("/chores/:id/complete", choreIdValidator(), async (c) => {
     const { id: choreId } = c.req.valid("param");
     const [latest] = await getDB()

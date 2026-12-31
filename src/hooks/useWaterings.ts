@@ -3,10 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "../api/client.ts";
 import type { WateringEntry } from "../types.ts";
 
-/**
- * Watering history for a plant, fetched while `enabled` (i.e. while the plant's
- * dialog is open). `reload` refetches after a watering is edited or deleted.
- */
 export function useWaterings(plantId: number, enabled: boolean) {
   const [waterings, setWaterings] = useState<WateringEntry[]>([]);
 

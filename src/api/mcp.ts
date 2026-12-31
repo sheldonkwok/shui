@@ -74,7 +74,6 @@ async function runGetGarden(): Promise<string> {
   ].join("\n");
 }
 
-/** USDA hardiness zone of the garden, which sets when its plants should be pruned. */
 export const GARDEN_ZONE = "10b";
 
 const ADD_GARDEN_PLANT_STEPS = `Adding a plant to the outdoor garden from a photo (USDA zone ${GARDEN_ZONE}):
@@ -217,17 +216,12 @@ export function createMcpServer() {
 
 const OAUTH_ROUTE_PATHS = ["/authorize", "/token", "/register", "/.well-known/oauth-"];
 
-/** The public origin that OAuth metadata advertises. */
 function publicOrigin(c: Context): string {
   return IS_PRODUCTION ? "https://shui.fmj.io" : new URL(c.req.url).origin;
 }
 
 const noRateLimit = { rateLimit: false } as const;
 
-/**
- * The MCP endpoint plus its OAuth server (client registration, authorize, token and discovery metadata).
- * Pass `getEmail` to control how the signed-in user is found.
- */
 export function createMcpApp({ getEmail }: OAuthProviderOptions) {
   const provider = createOAuthProvider({ getEmail });
   const app = new Hono();
@@ -256,7 +250,6 @@ export function createMcpApp({ getEmail }: OAuthProviderOptions) {
     return transport.handleRequest(c);
   });
 
-  // The router fixes its issuer URL when built, so build it for the origin each request arrives on.
   app.all("*", (c) => {
     const origin = publicOrigin(c);
     const router = mcpAuthRouter({
@@ -276,7 +269,6 @@ export function createMcpApp({ getEmail }: OAuthProviderOptions) {
 }
 
 const mcpApp = createMcpApp({
-  // Like authCheckMiddleware, dev and preview skip login; production needs the Google session cookie.
   getEmail: async (c) => (IS_TEST || IS_PREVIEW || IS_DEV ? ALLOWED_EMAIL : await getSessionEmail(c)),
 });
 

@@ -15,7 +15,6 @@ const grid = cva("flex min-w-fit box-border flex-col gap-[3px] min-[480px]:gap-1
 const weekRow = cva("flex flex-row items-center gap-[3px] min-[480px]:gap-1");
 const dayCell = cva("w-2.5 h-2.5 min-[480px]:w-3 min-[480px]:h-3 p-0 box-border", {
   variants: {
-    // Empty days are pencil-outlined boxes; watered days are coloured in by hand.
     watered: {
       true: "border-none rounded-[45%_55%_50%_40%] -rotate-[8deg] cursor-pointer transition-transform hover:scale-125 focus-visible:outline-none focus-visible:scale-125",
       false: [cls.borderPencilLine, "border rounded-[3px]"],
@@ -30,13 +29,10 @@ function startOfDay(date: Date): number {
 
 interface WateringHistoryGridProps {
   waterings: WateringEntry[];
-  /** Opens the edit view for the clicked day's watering. */
   onSelectWatering: (wateringId: number) => void;
 }
 
 export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHistoryGridProps) {
-  // Waterings bucketed by how many calendar days ago they happened, newest last
-  // within a bucket (the API returns them oldest first).
   const byDaysAgo = useMemo(() => {
     const today = startOfDay(new Date());
     const buckets = new Map<number, WateringEntry[]>();
@@ -64,8 +60,6 @@ export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHis
               return <div key={daysAgo} className={dayCell()} />;
             }
 
-            // The last watering of the day is the one the cell edits; extra ones
-            // are reachable from the edit view.
             const latest = dayWaterings[dayWaterings.length - 1]!;
             const fertilized = dayWaterings.some((w) => w.fertilized);
 

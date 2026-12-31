@@ -1,9 +1,6 @@
 import { cva } from "class-variance-authority";
 import { cls } from "../styles/palette.ts";
 
-// Wire coils down the page's left edge, one every 23px to match the dot grid. More coils
-// than any page needs are drawn; those that don't fit wrap into a second column outside the
-// 26px width and are clipped whole, so it fits pages of any length without a half coil.
 const column = cva(
   "absolute top-[22px] bottom-3 -left-[9px] w-[26px] flex flex-col flex-wrap gap-[15px] overflow-hidden z-[2] pointer-events-none",
 );

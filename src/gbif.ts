@@ -29,7 +29,6 @@ const USER_AGENT = "shui-plant-tracker";
 const MAX_ATTEMPTS = 3;
 const RETRY_MAX_DELAY_MS = 2000;
 
-/** GBIF rate limits shared hosting IPs (429); a short pause and retry usually gets through. */
 async function gbifGet<T>(path: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${GBIF_API}${path}`, {
@@ -67,14 +66,10 @@ async function fetchCommonNames(key: number): Promise<string[]> {
     `/species/${key}/vernacularNames?limit=100`,
   );
   const names = results.filter((r) => r.language === "eng").map((r) => r.vernacularName.trim());
-  // GBIF lists the same name from several checklists, often in different cases.
   const seen = new Set<string>();
   return names.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 5);
 }
 
-/**
- * Looks a plant name up in GBIF's backbone taxonomy, with its common names. Returns null when GBIF has no match for the name.
- */
 export async function lookupSpecies(name: string): Promise<SpeciesLookup | null> {
   const raw = await gbifGet<GbifMatch>(
     `/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&verbose=true`,
@@ -82,7 +77,6 @@ export async function lookupSpecies(name: string): Promise<SpeciesLookup | null>
   const match = toMatch(raw);
   if (!match) return null;
 
-  // Synonyms resolve to their accepted name, which is where common names live.
   const key = raw.speciesKey ?? raw.acceptedUsageKey ?? match.usageKey;
   const commonNames = await fetchCommonNames(key).catch((e: unknown) => {
     console.error(`GBIF common names failed for ${name}:`, e instanceof Error ? e.message : e);

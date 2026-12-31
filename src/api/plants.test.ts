@@ -412,7 +412,6 @@ describe("POST /api/plants/:id/delay", () => {
     const plantId = await seedPlant("Cactus");
     await seedWatering(plantId, new Date(Date.now() - 10 * DAY));
     await seedWatering(plantId, new Date(Date.now() - 17 * DAY));
-    // An old, expired delay must not block a new one
     await seedDelay(plantId, 3, new Date(Date.now() - 30 * DAY));
 
     const res = await app.request(`/api/plants/${plantId}/delay`, {
@@ -430,7 +429,6 @@ describe("POST /api/plants/:id/delay", () => {
     const plantId = await seedPlant("Aloe");
     await seedWatering(plantId, new Date(Date.now() - 10 * DAY));
     await seedWatering(plantId, new Date(Date.now() - 17 * DAY));
-    // 5-day delay set 2 days ago => 3 days remain
     await seedDelay(plantId, 5, new Date(Date.now() - 2 * DAY));
 
     const res = await app.request(`/api/plants/${plantId}/delay`, {

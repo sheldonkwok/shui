@@ -46,8 +46,6 @@ export function WheelSelect({
   const ref = React.useRef<HTMLDivElement>(null);
   const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
 
-  // Sync the scroll position to the value on mount, reset and keyboard changes. Skipped when
-  // the wheel already points at the value so a user's in-flight scroll isn't snapped back.
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (el && Math.round(el.scrollTop / ITEM_HEIGHT) !== value - min)

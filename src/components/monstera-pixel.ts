@@ -1,5 +1,3 @@
-// Procedural monstera artwork supplied by the artist. Keep the seeded geometry
-// and palette stable so every instance displays the same reference plant.
 export const DEFAULT_PALETTE = {
   out: "#173f22",
   g0: "#245c2e",

@@ -1,7 +1,6 @@
 import { cva } from "class-variance-authority";
 import { cls, colors } from "../styles/palette.ts";
 
-// A pencil-drawn test tube that fills with water from the bottom: open at the top, rounded below.
 const tube = cva(
   [
     cls.borderGaugeOutline,
@@ -9,7 +8,6 @@ const tube = cva(
   ],
   {
     variants: {
-      // Keeps the column so names still line up when a row has no gauge of its own.
       hidden: { true: "invisible", false: "" },
     },
     defaultVariants: { hidden: false },
@@ -18,7 +16,6 @@ const tube = cva(
 const fill = cva("w-full rounded-b-[3px]");
 
 interface ThirstGaugeProps {
-  /** Days elapsed over the average interval, 0–1. */
   ratio: number;
   hidden?: boolean;
 }

@@ -32,7 +32,7 @@ describe("seasonStart", () => {
 });
 
 describe("choreStatus", () => {
-  const now = new Date(2026, 3, 10); // Apr 10
+  const now = new Date(2026, 3, 10);
 
   it("is due in season with no completion this season", () => {
     expect(choreStatus(3, 5, null, now)).toBe("due");

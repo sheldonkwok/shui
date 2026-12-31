@@ -2,7 +2,6 @@ import { cva } from "class-variance-authority";
 
 const line = cva("block w-full h-1.5");
 
-/** Builds a gentle wave across `width` user units, alternating crests every `step`. */
 function wavePath(width: number, step: number, amp: number) {
   let d = "M0 3";
   for (let x = 0, up = true; x < width; x += step, up = !up) {
@@ -12,7 +11,6 @@ function wavePath(width: number, step: number, amp: number) {
 }
 
 interface PencilLineProps {
-  /** Stroke colour. */
   color: string;
   width?: number;
   step?: number;
@@ -21,7 +19,6 @@ interface PencilLineProps {
   className?: string;
 }
 
-/** A hand-drawn wavy underline that stretches to its container's width. */
 export function PencilLine({
   color,
   width = 240,

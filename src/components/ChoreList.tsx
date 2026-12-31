@@ -53,7 +53,6 @@ const errorText = cva("pl-[51px] text-[11px] leading-tight text-red-700");
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-/** A slightly crooked pencil box, ticked in green ink once the chore is done. */
 function TickBox({ checked }: { checked: boolean }) {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -78,7 +77,6 @@ function TickBox({ checked }: { checked: boolean }) {
 
 interface ChoreListProps {
   chores: ChoreWithStatus[];
-  /** Outdoor plants a new chore can be tied to. */
   plants: PlantWithStats[];
   loggedIn: boolean;
 }
@@ -94,7 +92,6 @@ export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Runs a chore request and reloads on success, showing `failure` otherwise.
   const send = async (request: () => Promise<{ ok: boolean }>, failure: string) => {
     setPending(true);
     setError(null);

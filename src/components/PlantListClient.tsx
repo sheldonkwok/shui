@@ -19,17 +19,13 @@ import { Plant } from "./Plant.tsx";
 import { SpiralBinding } from "./SpiralBinding.tsx";
 
 const container = cva("mb-10");
-// pt-[52px] reserves room above the panel for the logo mark, which sinks
-// 12px into the panel's top edge (64px mark, 52px of it stays above).
 const panelWrap = cva("relative pt-[52px]");
 const logoMark = cva("absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 z-10 [image-rendering:pixelated]");
-// Sits on the right edge of the dirt strip: top = panel top (52px) + dirt height (10px) - button height (32px).
 const sproutButton = cva([
   cls.textPrimaryGreen,
   cls.hoverTextPrimaryGreenDark,
   "absolute top-[30px] right-[34px] z-[11] w-8 h-8 p-0 bg-transparent border-none cursor-pointer flex flex-col items-center transition-colors duration-200",
 ]);
-// A journal page: square-ish spine edge on the left where the spiral binds it, sheets stacked under it.
 const panelCard = cva([cls.bgPageBackground, notebook.pageStack, "relative rounded-[3px_14px_14px_3px]"]);
 const dirtBed = cva([cls.bgToggleActive, "h-2.5 rounded-[3px_14px_0_0]"]);
 const paper = cva([notebook.dotGrid, "pt-3 pb-[46px] rounded-[0_0_14px_3px]"]);
@@ -42,7 +38,6 @@ const draftInput = cva([
 ]);
 const addError = cva("pl-[51px] pr-3 pt-1 text-[11px] leading-tight text-red-700");
 const list = cva("list-none p-0 m-0");
-// Room for the pencil arrow that points up at the monstera.
 const emptyPage = cva("relative h-[150px]");
 const emptyArrow = cva("absolute right-[30px] top-0");
 const noPlants = cva([
@@ -51,7 +46,6 @@ const noPlants = cva([
   "absolute left-11 right-24 top-16 m-0 text-xl leading-[1.3]",
 ]);
 
-// A few darker specks scattered across the dirt strip, plus a darker top edge.
 const DIRT_STYLE: React.CSSProperties = {
   backgroundImage: [
     "radial-gradient(circle at 6px 4px, color-mix(in oklch, #d8b88b 62%, #1e3f2b) 0 1.2px, transparent 1.2px)",
@@ -64,7 +58,6 @@ const DIRT_STYLE: React.CSSProperties = {
   borderTop: "3px solid color-mix(in oklch, #d8b88b 78%, #1e3f2b)",
 };
 
-/** A pencil arrow curving up from the empty-state note to the monstera. */
 function EmptyArrow() {
   return (
     <svg
@@ -85,7 +78,6 @@ function EmptyArrow() {
   );
 }
 
-/** Thirst band: 0 = thirsty, 1 = coming up, 2 = settled. */
 function thirstBand(daysUntilNextWatering: number | null): number {
   if (daysUntilNextWatering === null) return 2;
   if (daysUntilNextWatering <= 1) return 0;
@@ -93,7 +85,6 @@ function thirstBand(daysUntilNextWatering: number | null): number {
   return 2;
 }
 
-/** Flags rows where the thirst band changes so a silent gap can be rendered. Expects plants already sorted thirstiest-first. */
 function withBandGaps(plants: PlantWithStats[]) {
   return plants.map((plant, i) => ({
     plant,
@@ -112,7 +103,6 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
   const router = useRouter();
   const [location, setLocation] = usePlantLocation();
   const plants = useMemo(() => allPlants.filter((p) => p.location === location), [allPlants, location]);
-  // Outdoor plants share one irrigation schedule, so thirst bands don't apply to them.
   const rows = useMemo(
     () => (location === "indoor" ? withBandGaps(plants) : plants.map((plant) => ({ plant, gap: false }))),
     [plants, location],

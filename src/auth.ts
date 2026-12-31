@@ -6,21 +6,13 @@ import { createMiddleware } from "hono/factory";
 
 import { IS_DEV, IS_PREVIEW, IS_PRODUCTION, IS_TEST } from "./utils.ts";
 
-// =============================================================================
-// Configuration
-// =============================================================================
-
 const CONFIG = {
   allowedEmail: "me@sheldonk.com",
   cookieName: "auth_session",
   indicatorCookieName: "is_authenticated",
   returnCookieName: "auth_return",
-  sessionMaxAge: 60 * 60 * 24 * 30, // 30 days
+  sessionMaxAge: 60 * 60 * 24 * 30,
 } as const;
-
-// =============================================================================
-// Environment Helpers
-// =============================================================================
 
 function getEnvOrThrow(key: string): string {
   const value = process.env[key];
@@ -38,10 +30,6 @@ function getGoogleAuth() {
     scope: ["openid", "email"],
   });
 }
-
-// =============================================================================
-// Cookie Signing
-// =============================================================================
 
 export async function signValue(value: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -78,16 +66,10 @@ export async function getSessionEmail(c: Context): Promise<string | null> {
   }
 }
 
-/** The only email allowed to sign in. */
 export const ALLOWED_EMAIL = CONFIG.allowedEmail;
-
-// =============================================================================
-// Return-to (resume the MCP OAuth /authorize request after Google login)
-// =============================================================================
 
 const RETURN_PATH_PREFIX = "/authorize?";
 
-/** Remember an /authorize URL to resume once the user has signed in with Google. */
 export function setReturnTo(c: Context, pathAndQuery: string): void {
   if (!pathAndQuery.startsWith(RETURN_PATH_PREFIX)) return;
   setCookie(c, CONFIG.returnCookieName, pathAndQuery, {
@@ -105,10 +87,6 @@ function takeReturnTo(c: Context): string {
   deleteCookie(c, CONFIG.returnCookieName, { path: "/" });
   return value.startsWith(RETURN_PATH_PREFIX) ? value : "/";
 }
-
-// =============================================================================
-// Route Handlers
-// =============================================================================
 
 function handleLogout(c: Context): Response {
   deleteCookie(c, CONFIG.cookieName);
@@ -143,14 +121,9 @@ async function handleOAuthCallback(c: Context): Promise<Response> {
   return c.redirect(takeReturnTo(c));
 }
 
-// =============================================================================
-// Middlewares
-// =============================================================================
-
 const authApp = new Hono()
   .basePath("/auth")
   .get("/logout", handleLogout)
-  // googleAuth redirects to Google when there's no `code`, and exchanges it on the callback
   .get("/google", (c, next) => getGoogleAuth()(c, next))
   .get("/callback", (c, next) => getGoogleAuth()(c, next), handleOAuthCallback);
 
