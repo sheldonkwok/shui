@@ -3,10 +3,11 @@
 import { cva } from "class-variance-authority";
 import { useState } from "react";
 import { notebook } from "../styles/notebook.ts";
-import { cls } from "../styles/palette.ts";
+import { cls, colors } from "../styles/palette.ts";
 import type { PlantWithStats } from "../types.ts";
 import { formatCalendarDaysAgo } from "../utils.ts";
 import { getExpectedDayRatio } from "../water-utils.ts";
+import { PencilLine } from "./PencilLine.tsx";
 import { PlantActionsDialog } from "./PlantActionsDialog";
 import { ThirstGauge } from "./ThirstGauge.tsx";
 
@@ -15,9 +16,9 @@ interface PlantProps {
   gap?: boolean;
 }
 
-const gapSpacer = cva("h-[23px] flex items-center pl-11 pr-[22px]");
-const gapLine = cva([cls.borderPencilLine, "flex-1 border-0 border-t-2 border-dotted"]);
-const plantItem = cva("flex items-center gap-3.5 h-[46px] pl-[30px] pr-5");
+const bandBreak = cva("relative h-0");
+const bandLine = cva([cls.bgPageBackground, "absolute -top-[3px] left-[30px] right-5"]);
+const plantItem = cva([notebook.ruled, "flex items-center gap-3.5 h-[46px] pl-[30px] pr-5"]);
 const plantName = cva([
   notebook.ink,
   "flex-1 min-w-0 bg-transparent border-none pt-1 px-0 pb-0 text-left text-xl leading-[1.1] truncate select-none cursor-pointer focus:outline-none active:bg-transparent [-webkit-tap-highlight-color:transparent]",
@@ -41,8 +42,10 @@ export function Plant({ plant, gap = false }: PlantProps) {
   return (
     <>
       {gap && (
-        <li aria-hidden="true" className={gapSpacer()}>
-          <div className={gapLine()} />
+        <li aria-hidden="true" className={bandBreak()}>
+          <div className={bandLine()}>
+            <PencilLine color={colors.pencilLine} strokeWidth={1.5} />
+          </div>
         </li>
       )}
       <li className={plantItem()}>

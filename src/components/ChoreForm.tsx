@@ -8,8 +8,8 @@ import { notebook } from "../styles/notebook.ts";
 import { cls } from "../styles/palette.ts";
 import type { PlantWithStats } from "../types.ts";
 
-const form = cva("flex flex-col gap-2 pl-[51px] pr-[18px] pb-2");
-const formRow = cva("flex items-center gap-2");
+const form = cva([notebook.ruled, "flex flex-col pl-[51px] pr-[18px] pb-2"]);
+const formRow = cva("flex h-[46px] items-center gap-2");
 const textInput = cva([
   cls.textPrimaryGreenDark,
   cls.borderBPrimaryGreen,
@@ -26,7 +26,7 @@ const addButton = cva([
   cls.hoverBgPrimaryGreenDark,
   "ml-auto h-8 px-3 rounded-md border-none text-white text-[13px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
-const separator = cva([notebook.pencil, "text-lg truncate"]);
+const separator = cva([notebook.pencil, "pr-0.5 text-lg truncate"]);
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -85,22 +85,24 @@ export function ChoreForm({ open, plants, pending, send, onAdded }: ChoreFormPro
 
   return (
     <div className={form()}>
-      <input
-        className={textInput()}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            handleAdd();
-          }
-        }}
-        placeholder="New chore, e.g. Prune roses"
-        aria-label="Chore"
-        disabled={pending}
-        // biome-ignore lint/a11y/noAutofocus: the form only opens when the user asks for it
-        autoFocus
-      />
+      <div className={formRow()}>
+        <input
+          className={textInput()}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleAdd();
+            }
+          }}
+          placeholder="New chore, e.g. Prune roses"
+          aria-label="Chore"
+          disabled={pending}
+          // biome-ignore lint/a11y/noAutofocus: the form only opens when the user asks for it
+          autoFocus
+        />
+      </div>
       <div className={formRow()}>
         <MonthSelect value={startMonth} onChange={setStartMonth} label="From month" />
         <span className={separator()}>to</span>
