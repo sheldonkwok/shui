@@ -114,7 +114,9 @@ describe("MCP OAuth", () => {
     expect(res.headers.get("location")).toBe("/auth/google");
     expect(res.headers.get("set-cookie")).toContain("auth_return=%2Fauthorize%3F");
   });
+});
 
+describe("MCP OAuth tokens", () => {
   it("runs the full flow: register, authorize, token, call /mcp, refresh", async () => {
     const { client, verifier, code, location } = await signIn();
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);

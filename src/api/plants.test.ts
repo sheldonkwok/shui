@@ -218,6 +218,14 @@ describe("GET /api/plants/:id/waterings", () => {
   });
 });
 
+function patchWatering(plantId: number, wateringId: number | string, body: object) {
+  return app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
   beforeEach(async () => {
     await cleanupTestDB();
@@ -227,11 +235,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const plantId = await seedPlant("Fern");
     const wateringId = await seedWatering(plantId, new Date(), false);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fertilized: true }),
-    });
+    const res = await patchWatering(plantId, wateringId, { fertilized: true });
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
@@ -246,11 +250,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const otherPlantId = await seedPlant("Cactus");
     const wateringId = await seedWatering(otherPlantId, new Date(), false);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fertilized: true }),
-    });
+    const res = await patchWatering(plantId, wateringId, { fertilized: true });
 
     expect(res.status).toBe(404);
   });
@@ -258,11 +258,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
   it("should return 400 for a non-integer watering ID", async () => {
     const plantId = await seedPlant("Fern");
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/abc`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fertilized: true }),
-    });
+    const res = await patchWatering(plantId, "abc", { fertilized: true });
 
     expect(res.status).toBe(400);
   });
@@ -271,11 +267,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const plantId = await seedPlant("Fern");
     const wateringId = await seedWatering(plantId, new Date(), false);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fertilized: "yes" }),
-    });
+    const res = await patchWatering(plantId, wateringId, { fertilized: "yes" });
 
     expect(res.status).toBe(400);
   });
@@ -284,11 +276,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const plantId = await seedPlant("Fern");
     const wateringId = await seedWatering(plantId, new Date(), true);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ repot: true }),
-    });
+    const res = await patchWatering(plantId, wateringId, { repot: true });
 
     expect(res.status).toBe(200);
 
@@ -303,11 +291,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const plantId = await seedPlant("Fern");
     const wateringId = await seedWatering(plantId, new Date(), false);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fertilized: true, repot: true }),
-    });
+    const res = await patchWatering(plantId, wateringId, { fertilized: true, repot: true });
 
     expect(res.status).toBe(200);
 
@@ -322,11 +306,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const plantId = await seedPlant("Fern");
     const wateringId = await seedWatering(plantId, new Date(), false);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ repot: "yes" }),
-    });
+    const res = await patchWatering(plantId, wateringId, { repot: "yes" });
 
     expect(res.status).toBe(400);
   });
@@ -335,11 +315,7 @@ describe("PATCH /api/plants/:id/waterings/:wateringId", () => {
     const plantId = await seedPlant("Fern");
     const wateringId = await seedWatering(plantId, new Date(), false);
 
-    const res = await app.request(`/api/plants/${plantId}/waterings/${wateringId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
+    const res = await patchWatering(plantId, wateringId, {});
 
     expect(res.status).toBe(400);
   });

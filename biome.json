@@ -19,6 +19,12 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 100 }
+        }
+      },
       "style": {
         "noNonNullAssertion": "off"
       }
