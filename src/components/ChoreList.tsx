@@ -18,7 +18,7 @@ const iconButton = cva([
   "w-8 h-8 -mr-2 p-0 shrink-0 flex items-center justify-center border-none bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
 const list = cva("list-none p-0 m-0");
-const choreRow = cva([notebook.ruled, "flex items-center h-16"]);
+const choreRow = cva([notebook.ruled, "flex items-center h-14"]);
 const choreText = cva("flex-1 min-w-0");
 const choreLine = cva("flex items-center justify-between gap-2 h-6");
 const tickBox = cva(
@@ -36,7 +36,7 @@ const choreTitle = cva([notebook.body, "min-w-0 truncate"], {
 });
 const choreMeta = cva([notebook.pencil, "min-w-0 truncate"]);
 const choreMonths = cva([notebook.pencil, "shrink-0"]);
-const empty = cva([notebook.ruled, notebook.pencil, "m-0 flex h-[52px] items-center pl-[22px]"]);
+const empty = cva([notebook.ruled, notebook.pencil, "m-0 flex h-[42px] items-center pl-[22px]"]);
 const errorText = cva([notebook.error, "pl-[22px] py-2"]);
 
 interface ChoreRowProps {
