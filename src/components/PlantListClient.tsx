@@ -30,7 +30,7 @@ const page = cva([
   frames.paper,
   "relative px-[19px] pt-[21px] pb-[35px] shadow-[3px_3px_0_#e8d9bf,6px_6px_0_#dccbab]",
 ]);
-const draftRow = cva([notebook.ruledActive, "flex items-center h-[52px] pl-[22px]"]);
+const draftRow = cva([notebook.ruledActive, "flex items-center h-[42px] pl-[22px]"]);
 const draftInput = cva([
   notebook.ink,
   cls.placeholderPencil,
@@ -39,10 +39,10 @@ const draftInput = cva([
 const addError = cva([notebook.error, "pl-[22px] py-2"]);
 const list = cva("list-none p-0 m-0");
 const emptyPage = cva(
-  "relative min-h-[156px] pl-[22px] pr-[92px] bg-[linear-gradient(transparent_51px,#ebe2d1_51px)] bg-[size:100%_52px]",
+  "relative min-h-[126px] pl-[22px] pr-[92px] bg-[linear-gradient(transparent_41px,#ebe2d1_41px)] bg-[size:100%_42px]",
 );
 const emptyArrow = cva("absolute right-1.5 top-0 [image-rendering:pixelated]");
-const noPlants = cva([notebook.ink, "m-0 leading-[52px]!"]);
+const noPlants = cva([notebook.ink, "m-0 leading-[42px]!"]);
 
 function thirstBand(daysUntilNextWatering: number | null): number {
   if (daysUntilNextWatering === null) return 2;

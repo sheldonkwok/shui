@@ -12,7 +12,7 @@ import { DROP_WHITE } from "./icon-sprites.ts";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { ThirstGauge } from "./ThirstGauge.tsx";
 
-const row = cva([notebook.ruled, "flex items-center gap-2.5 h-[52px]"]);
+const row = cva([notebook.ruled, "flex items-center gap-2.5 h-[42px]"]);
 const label = cva([notebook.ink, "flex-1 min-w-0 truncate"]);
 const lastRun = cva([notebook.pencil]);
 const runButton = cva([

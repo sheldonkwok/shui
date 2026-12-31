@@ -23,9 +23,9 @@ const rowButton = cva([
   notebook.ruled,
   "w-full p-0 bg-transparent flex items-center gap-2.5 text-left cursor-pointer select-none [-webkit-tap-highlight-color:transparent]",
 ]);
-const indoorRow = cva("h-[52px]");
+const indoorRow = cva("h-[42px]");
 const outdoorRow = cva("pl-[22px]", {
-  variants: { species: { true: "h-16", false: "h-[52px]" } },
+  variants: { species: { true: "h-14", false: "h-[42px]" } },
 });
 const plantName = cva([notebook.ink, "flex-1 min-w-0 truncate"]);
 const outdoorText = cva("flex-1 min-w-0 flex flex-col");
