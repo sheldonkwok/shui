@@ -47,6 +47,7 @@
     "drizzle-kit": "~0.31.11",
     "execa": "^10.2.1",
     "jsdom": "^31.3.0",
+    "oxc-parser": "^0.165.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2"
@@ -54,13 +55,14 @@
   "scripts": {
     "build": "waku build",
     "build:e2e": "WAKU_ADAPTER=node waku build && cp node_modules/@electric-sql/pglite/dist/pglite.data node_modules/@electric-sql/pglite/dist/pglite.wasm node_modules/@electric-sql/pglite/dist/initdb.wasm dist/server/",
-    "check": "biome check --write . && tsc --noEmit",
+    "check": "pnpm run strip-comments && biome check --write . && tsc --noEmit",
     "dev": "pnpm run /^dev:/",
     "start": "waku start",
     "start:e2e": "WAKU_ADAPTER=node waku start --port 3000",
     "migrate": "drizzle-kit push && node --experimental-strip-types scripts/sync-views.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "dev:waku": "waku dev"
+    "dev:waku": "waku dev",
+    "strip-comments": "node --experimental-strip-types scripts/strip-comments.ts"
   }
 }

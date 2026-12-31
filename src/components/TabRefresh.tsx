@@ -7,9 +7,8 @@ export function TabRefresh() {
   const router = useRouter();
   const lastUpdateTime = useRef(Date.now());
 
-  // Refresh page when user returns to tab after extended inactivity
   useEffect(() => {
-    const INACTIVITY_THRESHOLD = 5 * 60 * 1000; // 5 minutes in milliseconds
+    const INACTIVITY_THRESHOLD = 5 * 60 * 1000;
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {

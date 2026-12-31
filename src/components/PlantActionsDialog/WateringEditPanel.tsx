@@ -45,12 +45,10 @@ function startOfDay(date: Date): number {
 interface WateringEditPanelProps {
   plantId: number;
   watering: WateringEntry;
-  /** Full history, used to step between several waterings logged on the same day. */
   waterings: WateringEntry[];
   loggedIn: boolean;
   onSelectWatering: (wateringId: number) => void;
   onBack: () => void;
-  /** Called after the watering was changed or removed, so the caller can refresh. */
   onChanged: () => void;
 }
 
@@ -67,8 +65,6 @@ export function WateringEditPanel({
   const [failed, setFailed] = useState(false);
   const wateredAt = new Date(watering.wateringTime);
 
-  // Several waterings can share a calendar cell; the grid opens the last one and
-  // this nav walks the rest.
   const sameDay = useMemo(() => {
     const day = startOfDay(new Date(watering.wateringTime));
     return waterings.filter((w) => startOfDay(new Date(w.wateringTime)) === day);

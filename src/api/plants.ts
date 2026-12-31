@@ -20,14 +20,12 @@ const delaySchema = type({ numDays: "number.integer > 0" });
 const classifySchema = type({ species: "string" });
 const editWateringSchema = type({ "fertilized?": "boolean", "repot?": "boolean" });
 
-// 6 weeks of daily history, shown in the plant action dialog.
 const WATERING_HISTORY_DAYS = 42;
 
 const positiveId = type("string.integer.parse").to("number > 0");
 const plantParamSchema = type({ id: positiveId });
 const wateringParamSchema = type({ id: positiveId, wateringId: positiveId });
 
-// Keeps the 400 error bodies the client already receives for a bad route ID.
 const plantIdValidator = () =>
   sValidator("param", plantParamSchema, (result, c) => {
     if (!result.success) return c.json({ error: "Invalid plant ID" }, 400);
@@ -55,7 +53,6 @@ export const plantsRouter = new Hono()
         .where(and(eq(plants.id, plantId), isNull(plants.deletedAt)));
       if (!plant) return false;
       await tx.insert(waterings).values({ plantId, fertilized });
-      // Watering resets the schedule, so any pending delay no longer applies.
       await tx.delete(plantDelays).where(eq(plantDelays.plantId, plantId));
       await refreshWateringSummary(tx);
       return true;
@@ -107,8 +104,6 @@ export const plantsRouter = new Hono()
   .post("/:id/delay", plantIdValidator(), sValidator("json", delaySchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { numDays } = c.req.valid("json");
-    // A new delay extends an active one by numDays; an expired one restarts from now.
-    // Both SET expressions read the existing row's values.
     const active = sql`EXTRACT(EPOCH FROM (NOW() - ${plantDelays.dateAdded})) / 86400 < ${plantDelays.numDays}`;
     await getDB()
       .insert(plantDelays)
@@ -142,7 +137,6 @@ export const plantsRouter = new Hono()
   })
   .delete("/:id", plantIdValidator(), async (c) => {
     const { id: plantId } = c.req.valid("param");
-    // Soft delete: keep the plant row and its waterings so history survives.
     const deleted = await getDB()
       .update(plants)
       .set({ deletedAt: sql`NOW()` })

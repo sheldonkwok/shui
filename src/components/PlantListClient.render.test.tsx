@@ -12,7 +12,6 @@ const EMPTY_GARDEN = {
   chores: [],
 };
 
-// Mock waku router
 const reload = vi.fn();
 vi.mock("waku", () => ({
   useRouter: () => ({
@@ -20,13 +19,11 @@ vi.mock("waku", () => ({
   }),
 }));
 
-// Control the login state directly instead of faking the auth cookie.
 const session = vi.hoisted(() => ({ loggedIn: false }));
 vi.mock("../hooks/useSession.ts", () => ({
   useSession: () => session,
 }));
 
-// jsdom does not provide a canvas renderer; browser checks cover the artwork.
 beforeEach(() => {
   reload.mockClear();
   session.loggedIn = false;

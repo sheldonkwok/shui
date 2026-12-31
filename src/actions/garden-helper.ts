@@ -3,7 +3,6 @@ import { type DBExecutor, getDB } from "../db.ts";
 import { choreStatus, irrigationSchedule } from "../garden-utils.ts";
 import { choreCompletions, chores, irrigationRuns, plants } from "../schema.ts";
 
-// Same window as the per-plant watering summary.
 const IRRIGATION_WINDOW = 5;
 
 export async function getIrrigationSummary(db: DBExecutor = getDB()) {
@@ -15,7 +14,6 @@ export async function getIrrigationSummary(db: DBExecutor = getDB()) {
   return irrigationSchedule(runs.map((r) => r.runTime));
 }
 
-/** Chores for the whole garden or a still-active plant, with their status this season. */
 export async function listChores(db: DBExecutor = getDB()) {
   const rows = await db
     .select({
@@ -46,7 +44,6 @@ export interface PruningWindow {
   endMonth: number;
 }
 
-/** Adds an outdoor plant together with its yearly pruning chores, all or nothing. */
 export async function addGardenPlant(input: { name: string; species: string; pruning: PruningWindow[] }) {
   return getDB().transaction(async (tx) => {
     const [plant] = await tx

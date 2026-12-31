@@ -36,8 +36,6 @@ for (const view of views) {
   console.log(`Syncing materialized view: ${name}`);
   await db.execute(sql`DROP MATERIALIZED VIEW IF EXISTS ${sql.identifier(name)}`);
   await db.execute(sql`CREATE MATERIALIZED VIEW ${sql.identifier(name)} AS ${query}`);
-  // RLS doesn't apply to materialized views, so keep Supabase's Data API roles out
-  // by revoking their grants. The roles only exist on Supabase, not in PGlite.
   for (const role of ["anon", "authenticated"]) {
     await db.execute(sql`
       DO $$ BEGIN

@@ -13,16 +13,6 @@ import type {
 import type { Context } from "hono";
 import { ALLOWED_EMAIL, setReturnTo, signValue, verifySignedValue } from "./auth.ts";
 
-/**
- * A stateless OAuth 2.1 authorization server for the MCP endpoint. Shui has a single user, so there is
- * nothing to store: client IDs, authorization codes and tokens are all JSON payloads signed with
- * AUTH_SECRET (the same HMAC the session cookie uses). Signing in is the existing Google login.
- *
- * Trade-offs of being stateless: tokens cannot be revoked before they expire (rotate AUTH_SECRET to
- * invalidate them all) and an authorization code is not strictly single-use. PKCE and the 60 second
- * code lifetime make a stolen code useless.
- */
-
 const CODE_TTL_SECONDS = 60;
 const ACCESS_TTL_SECONDS = 60 * 60;
 const REFRESH_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -34,7 +24,6 @@ const now = () => Math.floor(Date.now() / 1000);
 
 type Sealed = { typ: string; exp?: number } & Record<string, unknown>;
 
-/** Sign a payload into an opaque URL-safe token. `typ` stops one kind of token being used as another. */
 async function seal(typ: string, data: Record<string, unknown>, ttlSeconds?: number): Promise<string> {
   const payload: Sealed = { typ, ...data, ...(ttlSeconds ? { exp: now() + ttlSeconds } : {}) };
   return Buffer.from(await signValue(JSON.stringify(payload))).toString("base64url");
@@ -53,7 +42,6 @@ async function unseal<T extends Record<string, unknown>>(typ: string, token: str
   }
 }
 
-/** Only Claude's own callback and local loopback clients (e.g. the CLI) may receive authorization codes. */
 function isAllowedRedirectUri(uri: string): boolean {
   try {
     const url = new URL(uri);
@@ -63,7 +51,6 @@ function isAllowedRedirectUri(uri: string): boolean {
   return false;
 }
 
-/** A confidential client's secret is derived from its (signed) client ID, so it needs no storage either. */
 async function deriveClientSecret(clientId: string): Promise<string> {
   const signature = (await signValue(`client-secret:${clientId}`)).split(".").pop() ?? "";
   return signature.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
@@ -98,7 +85,6 @@ type Claims = { cid: string; email: string; scopes: string[]; exp: number };
 type CodeClaims = Claims & { ruri: string; cc: string };
 
 export type OAuthProviderOptions = {
-  /** The signed-in user's email for this request, or null when they still need to sign in. */
   getEmail: (c: Context) => Promise<string | null>;
 };
 
@@ -119,7 +105,6 @@ export function createOAuthProvider({ getEmail }: OAuthProviderOptions) {
 
     skipLocalPkceValidation: false,
 
-    /** Sends a signed-out user through Google login first, then redirects back to the client with a code. */
     async authorize(client: OAuthClientInformationFull, params: AuthorizationParams, c: Context) {
       const email = await getEmail(c);
       if (email !== ALLOWED_EMAIL) {

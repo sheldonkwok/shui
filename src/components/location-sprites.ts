@@ -1,13 +1,8 @@
-// 32x32 pixel-art icons for the indoor/garden toggle. Each row is a string of
-// palette keys; "." is transparent. Outlines use each material's darkest tone,
-// like the monstera sprite.
-
 export interface PixelSprite {
   palette: Record<string, string>;
   rows: string[];
 }
 
-/** Galvanised watering can whose gooseneck spout curls over, pouring. Shown in house plant mode. */
 export const WATERING_CAN: PixelSprite = {
   palette: {
     A: "#357abd",
@@ -55,7 +50,6 @@ export const WATERING_CAN: PixelSprite = {
   ],
 };
 
-/** Loose garden hose coiled on the ground with a brass pistol-grip nozzle. Shown in garden mode. */
 export const HOSE_COIL: PixelSprite = {
   palette: {
     A: "#8a6420",

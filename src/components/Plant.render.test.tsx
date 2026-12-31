@@ -9,7 +9,6 @@ import { getPlants } from "../actions/plants.ts";
 import { cleanupTestDB, seedPlant, seedWatering } from "../test-utils.ts";
 import { Plant } from "./Plant.tsx";
 
-// Mock waku router
 vi.mock("waku", () => ({
   useRouter: () => ({
     reload: vi.fn(),

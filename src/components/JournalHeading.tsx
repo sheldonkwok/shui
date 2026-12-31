@@ -11,11 +11,9 @@ const underline = cva("w-[60px]");
 
 interface JournalHeadingProps {
   children: string;
-  /** Controls on the right of the heading, such as an add button. */
   action?: ReactNode;
 }
 
-/** A section heading jotted in pencil with a squiggle under it. */
 export function JournalHeading({ children, action }: JournalHeadingProps) {
   return (
     <div className={row()}>

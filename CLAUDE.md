@@ -10,6 +10,8 @@ Always use **pnpm**, never npm.
 
 Use execa instead of execSync for shelling out.
 
+Do not write code comments. `pnpm strip-comments` (run by `pnpm check` and the biome hook) deletes them from `.ts`, `.tsx` and `.css` files, keeping tool directives such as `biome-ignore` and `@vitest-environment`.
+
 ## Styling
 
 Always use Tailwind CSS with `cva` (class-variance-authority) for component styling. Define styles as `cva(...)` constants at the top of the file and apply them as `styleName()` in JSX.
