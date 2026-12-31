@@ -78,18 +78,15 @@ describe("ButtonContainer failed requests", () => {
   });
 });
 
-describe("ButtonContainer delay stepper", () => {
-  it("delays by the chosen number of days and stops at the 1 and 7 day limits", async () => {
+describe("ButtonContainer delay wheel", () => {
+  it("delays by the number of days scrolled to", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
     const onOpenChange = renderContainer();
-    const more = screen.getByRole("button", { name: "More days" });
-    const fewer = screen.getByRole("button", { name: "Fewer days" });
+    const wheel = screen.getByRole("listbox", { name: "Delay days" });
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("3");
 
-    for (let i = 0; i < 2; i++) fireEvent.click(fewer);
-    expect(fewer).toBeDisabled();
-    for (let i = 0; i < 6; i++) fireEvent.click(more);
-    expect(more).toBeDisabled();
-    fireEvent.click(fewer);
+    fireEvent.scroll(wheel, { target: { scrollTop: 5 * 24 } });
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("6");
     fireEvent.click(screen.getByRole("button", { name: "Delay watering" }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));

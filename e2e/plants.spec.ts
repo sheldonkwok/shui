@@ -68,6 +68,27 @@ test.describe("Plant watering", () => {
     await expect(dialog.getByRole("img", { name: "Average watering interval, delayed 4d" })).toBeVisible();
   });
 
+  test("delay days can be scrolled or tapped", async ({ page, request }) => {
+    const res = await request.post("/api/plants", { data: { name: "E2E Wheel Plant" } });
+    plantId = (await res.json()).id;
+
+    await page.goto("/");
+    await page.getByRole("listitem").getByRole("button", { name: "E2E Wheel Plant" }).click();
+
+    const wheel = page.getByRole("listbox", { name: "Delay days" });
+    const selected = wheel.getByRole("option", { selected: true });
+    await expect(selected).toHaveText("3");
+
+    await wheel.hover();
+    await page.mouse.wheel(0, 48);
+    await expect(selected).toHaveText("5");
+
+    await wheel.click({ position: { x: 19, y: 6 } });
+    await expect(selected).toHaveText("6");
+    await wheel.click({ position: { x: 19, y: 48 } });
+    await expect(selected).toHaveText("5");
+  });
+
   test("add a plant, water it, and verify it was watered today", async ({ page }) => {
     await page.goto("/");
 

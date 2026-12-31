@@ -5,8 +5,8 @@ import { apiClient } from "../../api/client.ts";
 import { frames, notebook, press } from "../../styles/notebook.ts";
 import { DROP_WHITE, SPROUT, TIMER } from "../icon-sprites.ts";
 import { PixelIcon } from "../PixelIcon.tsx";
-import { Stepper } from "../ui/Stepper.tsx";
 import { Toggle } from "../ui/Toggle.tsx";
+import { WheelSelect } from "../ui/WheelSelect.tsx";
 
 const waterButton = cva([
   frames.blue,
@@ -122,7 +122,7 @@ export function ButtonContainer({ plantId, loggedIn, open, onOpenChange }: Butto
         <PixelIcon sprite={SPROUT} />
       </Toggle>
       <div className={delayRow()}>
-        <Stepper
+        <WheelSelect
           value={delayDays}
           onChange={setDelayDays}
           min={1}
