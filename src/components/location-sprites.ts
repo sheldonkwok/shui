@@ -1,4 +1,4 @@
-import type { PixelSprite } from "./PixelIcon.tsx";
+import type { PixelSprite } from "./pixel-sprite.ts";
 
 export const WATERING_CAN: PixelSprite = {
   palette: {

@@ -3,7 +3,8 @@
 import { cva } from "class-variance-authority";
 import type { PlantLocation } from "../types.ts";
 import { HOSE_COIL, WATERING_CAN } from "./location-sprites.ts";
-import { PixelIcon, type PixelSprite } from "./PixelIcon.tsx";
+import { PixelIcon } from "./PixelIcon.tsx";
+import type { PixelSprite } from "./pixel-sprite.ts";
 
 const button = cva(
   "absolute top-[18px] left-7 z-[3] p-1.5 bg-transparent border-none cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0",

@@ -6,10 +6,18 @@ test.describe("Plant list page", () => {
     const { id } = await res.json();
     try {
       await page.goto("/");
-      await expect(page.getByAltText("Shui")).toBeVisible();
+      await expect(page.getByRole("img", { name: "Shui" })).toBeVisible();
     } finally {
       await request.delete(`/api/plants/${id}`);
     }
+  });
+
+  test("serves the favicon it links to", async ({ page, request }) => {
+    await page.goto("/");
+    const href = await page.locator('link[rel="icon"]').getAttribute("href");
+    const res = await request.get(href!);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
   });
 
   test("shows empty state when no plants exist", async ({ page }) => {
