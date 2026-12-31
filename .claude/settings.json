@@ -1,29 +1,41 @@
 {
   "plansDirectory": ".claude/plans",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-on-failure.sh pre-commit.sh"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/biome-check.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-on-failure.sh biome-check.sh"
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/tsc-if-ts-changed.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-on-failure.sh tsc.sh"
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/migrate.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-on-failure.sh migrate.sh"
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/test.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-on-failure.sh test.sh"
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/test-e2e.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-on-failure.sh test-e2e.sh"
           }
         ]
       }
