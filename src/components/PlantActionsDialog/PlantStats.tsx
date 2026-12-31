@@ -5,7 +5,7 @@ import { CLOCK, CROSS, DROP, LOOP, POT, SPROUT } from "../icon-sprites.ts";
 import { PixelIcon } from "../PixelIcon.tsx";
 
 const statsList = cva("flex flex-col gap-1");
-const statRow = cva("flex flex-wrap items-center gap-x-2.5 min-h-[26px]");
+const statRow = cva("flex flex-wrap items-center gap-x-2 min-h-[26px]");
 const statValue = cva(notebook.pencil);
 const delayValue = cva([notebook.pencil, "flex items-center gap-1"]);
 
