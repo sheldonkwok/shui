@@ -1,88 +1,43 @@
-# Agent Guidelines
+# shui
 
-This document provides guidelines for AI agents working on the shui project.
+Plant watering tracker and outdoor garden log. Waku (React Server Components) on Vercel, with Hono serving `/api`, `/auth` and `/mcp`, and Drizzle on Postgres.
 
-## Technical Notes
+## Conventions
 
-The project uses PGlite (in-process PostgreSQL) for its database. No external database process is needed — PGlite runs embedded in Node.js. Data is stored in the `./pglite` directory. Run `pnpm migrate` to push the schema.
+- Use pnpm, not npm, and execa for shelling out.
+- Style with Tailwind classes in `cva(...)` constants at the top of the file, applied as `className={styleName()}`.
+- Don't write code comments: `pnpm check` strips them.
+- Never touch `.envrc`.
 
-Always use **pnpm**, never npm.
+## Database
 
-Use execa instead of execSync for shelling out.
+- With `DATABASE_URL` unset, the app runs on PGlite, in-process Postgres stored in `./pglite`. Unit and e2e tests create their own databases, so there is nothing to start first.
+- There are no migration files. `pnpm migrate` pushes `src/schema.ts` straight to the database and recreates the materialized views, and merging to `main` runs it against production. Say so in the PR when a schema change drops or renames a table or column.
+- Production is Supabase. Keep `prepare: false` in `src/db.ts`: its transaction pooler breaks named prepared statements.
+- `watering_summary` is a materialized view: call `refreshWateringSummary` after writing to `waterings`.
 
-Do not write code comments. `pnpm strip-comments` (run by `pnpm check` and the biome hook) deletes them from `.ts`, `.tsx` and `.css` files, keeping tool directives such as `biome-ignore` and `@vitest-environment`.
+## Auth
 
-## Styling
+- Sign-in is Google, limited to one allowed email in `src/auth.ts`. Dev, preview and test skip the check, so a working page there says nothing about production auth.
+- `/mcp` uses OAuth 2.1 for Claude connectors. `src/oauth.ts` is a stateless authorization server: client IDs, codes and tokens are payloads signed with `AUTH_SECRET`, with no DB tables. Tokens can't be revoked individually; rotating `AUTH_SECRET` invalidates all of them, along with every browser session.
 
-Always use Tailwind CSS with `cva` (class-variance-authority) for component styling. Define styles as `cva(...)` constants at the top of the file and apply them as `styleName()` in JSX.
+## MCP and GBIF
 
-## External APIs
+- The add-a-garden-plant flow that Claude follows is `ADD_GARDEN_PLANT_STEPS` in `src/api/mcp.ts`. It is both the server instructions and the `add_garden_plant` prompt.
+- GBIF (`https://api.gbif.org/v1`, no key) supplies species names only. Don't use it for photos, because its occurrence search is rate limited; Claude finds those by web search in chat.
 
-### GBIF — Plant Species Lookup
+## Environment variables
 
-Base URL: `https://api.gbif.org/v1`. No authentication required for read-only endpoints.
-
-- **Species match** (exact lookup by name) — returns full taxonomic hierarchy, confidence score, and match type:
-  ```
-  GET /species/match?name=Dracaena+marginata
-  ```
-- **Species search** (by query string) — paginated with `limit` and `offset`; `status=ACCEPTED` filters out synonyms:
-  ```
-  GET /species/search?q=dracaena&rank=SPECIES&status=ACCEPTED
-  ```
-
-Response fields of note: `scientificName`, `canonicalName`, `rank`, `status`, `confidence`, `matchType`, `kingdom`, `phylum`, `order`, `family`, `genus`, `speciesKey`.
-
-- **Vernacular names** — common names for a taxon, filter by `language=eng`:
-  ```
-  GET /species/{key}/vernacularNames
-  ```
-
-GBIF is not used for photos (its occurrence search is rate limited). Claude finds reference photos with web search in chat.
-
-## MCP Server
-
-`src/api/mcp.ts` serves an MCP endpoint at `/mcp`. Besides read-only tools, it supports adding garden plants from a photo taken in Claude: the `add_garden_plant` prompt (and the server instructions) walk Claude through identifying the plant, calling `lookup_species` for the accepted name and common names and web-searching for reference photos to show in its first reply, confirming the species, proposing pruning windows for USDA zone 10b (`GARDEN_ZONE`) with cited sources, and finally calling the `add_garden_plant` tool, which creates an outdoor plant with its pruning chores.
-
-### MCP authentication
-
-`/mcp` is protected by OAuth 2.1 so Claude Desktop / claude.ai custom connectors can connect. `src/oauth.ts` is a stateless authorization server (client IDs, codes and tokens are JSON payloads signed with `AUTH_SECRET`; no DB tables), wired up with `@hono/mcp/auth` in `src/api/mcp.ts`. It serves `/register`, `/authorize`, `/token` and the `/.well-known/oauth-*` metadata. `/authorize` signs you in through the existing Google login (`src/auth.ts`, which resumes the request via the `auth_return` cookie) and only accepts Claude (`claude.ai`, `claude.com`) or loopback redirect URIs. Tokens can't be revoked individually; rotate `AUTH_SECRET` to invalidate all of them.
-
-## Environment Variables
-
-| Variable | Required | Description |
-|---|---|---|
-| `AUTH_SECRET` | Yes | Secret for signing auth session cookies. |
-| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID. |
-| `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret. |
-| `DATABASE_URL` | No | External Postgres URL. If unset, PGlite is used. |
-| `PGLITE_DIR` | No | Directory for PGlite data files. Defaults to `./pglite`. |
-| `VERCEL_ENV` | No | Set by Vercel (`preview`, `production`). Used to gate preview auth. |
+| Variable | Needed for |
+|---|---|
+| `AUTH_SECRET` | Always. Signs session cookies and MCP tokens. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in only. |
+| `DATABASE_URL` | An external Postgres. `pnpm migrate` writes to it when set. |
+| `PGLITE_DIR` | A PGlite directory other than `./pglite`. |
+| `VERCEL_ENV` | Set by Vercel (`preview`, `production`). |
 
 ## Workflow
 
-1. Never touch the `.envrc` file.
-2. Make your code changes.
-3. Commit using [Conventional Commits](https://www.conventionalcommits.org/): `<type>: <description>`, where type is one of `feat`, `fix`, `refactor`, `style`, `test`, `docs`, `chore`. Example: `feat: Add water scheduling feature for plants`.
-4. Fetch and rebase main before pushing: `git fetch origin main && git rebase origin/main`.
-5. Push your changes.
-6. Cloud agents (Claude.ai): after the first push of new code on a branch, open a pull request automatically without waiting to be asked. Later pushes update that same PR.
+Commit with [Conventional Commits](https://www.conventionalcommits.org/) (`feat: Add water scheduling`), using `feat`, `fix`, `refactor`, `style`, `test`, `docs` or `chore`. Rebase on `origin/main` before pushing.
 
-## Hooks
-
-Claude Code hooks live in `.claude/hooks/` and are registered in `.claude/settings.json`.
-
-- **SessionStart** — installs dependencies and sets up the e2e database. Runs automatically, including in cloud sessions.
-- **Stop** — linting, type checking, migrations, unit tests, e2e tests.
-
-The project's Stop hooks do not run in Claude.ai cloud sessions. Cloud agents must run them manually before finishing (after all changes are committed):
-
-```bash
-CLAUDE_PROJECT_DIR=$(pwd) ./.claude/hooks/biome-check.sh
-CLAUDE_PROJECT_DIR=$(pwd) ./.claude/hooks/tsc-if-ts-changed.sh
-CLAUDE_PROJECT_DIR=$(pwd) ./.claude/hooks/migrate.sh
-CLAUDE_PROJECT_DIR=$(pwd) ./.claude/hooks/test.sh
-CLAUDE_PROJECT_DIR=$(pwd) ./.claude/hooks/test-e2e.sh
-```
-
-If any script exits non-zero, fix the problem before proceeding.
+In a cloud session, open a pull request after the first push of new code without waiting to be asked. Later pushes update that PR.
