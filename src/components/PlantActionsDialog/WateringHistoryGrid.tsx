@@ -8,7 +8,6 @@ import { formatWateringDay } from "../../utils.ts";
 
 const WEEKS = 6;
 const DAYS_PER_WEEK = 7;
-const SPAN = WEEKS * DAYS_PER_WEEK;
 const DAY_MS = 1000 * 60 * 60 * 24;
 
 const grid = cva("flex min-w-fit box-border flex-col gap-[3px]");
@@ -27,23 +26,27 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+function daysSinceMonday(date: Date): number {
+  return (date.getDay() + 6) % DAYS_PER_WEEK;
+}
+
 interface WateringHistoryGridProps {
   waterings: WateringEntry[];
   onSelectWatering: (wateringId: number) => void;
 }
 
 export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHistoryGridProps) {
-  const byDaysAgo = useMemo(() => {
-    const today = startOfDay(new Date());
+  const { byDaysAgo, todayColumn } = useMemo(() => {
+    const now = new Date();
+    const today = startOfDay(now);
     const buckets = new Map<number, WateringEntry[]>();
     for (const w of waterings) {
       const daysAgo = Math.round((today - startOfDay(new Date(w.wateringTime))) / DAY_MS);
-      if (daysAgo < 0 || daysAgo >= SPAN) continue;
       const bucket = buckets.get(daysAgo);
       if (bucket) bucket.push(w);
       else buckets.set(daysAgo, [w]);
     }
-    return buckets;
+    return { byDaysAgo: buckets, todayColumn: daysSinceMonday(now) };
   }, [waterings]);
 
   return (
@@ -53,7 +56,9 @@ export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHis
         // biome-ignore lint/suspicious/noArrayIndexKey: fixed-size calendar grid, position is the identity
         <div key={week} className={weekRow()}>
           {Array.from({ length: DAYS_PER_WEEK }, (_, day) => {
-            const daysAgo = SPAN - 1 - (week * DAYS_PER_WEEK + day);
+            const daysAgo = (WEEKS - 1 - week) * DAYS_PER_WEEK + todayColumn - day;
+            if (daysAgo < 0) return null;
+
             const dayWaterings = byDaysAgo.get(daysAgo);
 
             if (!dayWaterings) {
