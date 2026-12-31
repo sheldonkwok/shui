@@ -2,11 +2,8 @@ import { cva } from "class-variance-authority";
 import type { ReactNode } from "react";
 import { notebook } from "../styles/notebook.ts";
 
-const row = cva([
-  notebook.ruled,
-  "flex items-end justify-between h-[46px] pl-[51px] pr-[18px] pb-1.5 box-border",
-]);
-const heading = cva([notebook.pencil, "m-0 text-[23px] font-semibold"]);
+const row = cva([notebook.ruled, "flex items-center justify-between h-[52px] pl-[22px]"]);
+const heading = cva([notebook.pencil, "m-0"]);
 
 interface JournalHeadingProps {
   children: string;

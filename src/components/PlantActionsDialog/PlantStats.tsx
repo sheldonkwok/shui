@@ -1,13 +1,13 @@
 import { cva } from "class-variance-authority";
-import { Clock, Cylinder, Droplets, RefreshCcw, Sprout, X } from "lucide-react";
 import { notebook } from "../../styles/notebook.ts";
-import { cls } from "../../styles/palette.ts";
 import { calendarDaysAgo } from "../../utils.ts";
+import { CLOCK, CROSS, DROP, LOOP, POT, SPROUT } from "../icon-sprites.ts";
+import { PixelIcon } from "../PixelIcon.tsx";
 
-const statsList = cva("grid grid-cols-[auto_auto_auto] justify-start gap-y-2");
-const statRow = cva(["col-span-3 grid grid-cols-subgrid items-center gap-x-2", cls.textMuted]);
-const statValue = cva([notebook.pencil, "justify-self-end text-[21px]"]);
-const delayValue = cva([notebook.pencil, "flex items-center gap-1 pl-1 text-[21px]"]);
+const statsList = cva("flex flex-col gap-1");
+const statRow = cva("flex flex-wrap items-center gap-x-2.5 min-h-[26px]");
+const statValue = cva(notebook.pencil);
+const delayValue = cva([notebook.pencil, "flex items-center gap-1"]);
 
 interface PlantStatsProps {
   lastWateredDate: Date | null;
@@ -18,11 +18,7 @@ interface PlantStatsProps {
 }
 
 function DaysAgo({ date }: { date: Date | null }) {
-  return date ? (
-    <span className={statValue()}>{calendarDaysAgo(date)}d</span>
-  ) : (
-    <X size={14} className={statValue()} />
-  );
+  return date ? <span className={statValue()}>{calendarDaysAgo(date)}d</span> : <PixelIcon sprite={CROSS} />;
 }
 
 export function PlantStats({
@@ -35,7 +31,7 @@ export function PlantStats({
   return (
     <div className={statsList()}>
       <div className={statRow()} role="img" aria-label="Last watered">
-        <Droplets size={16} />
+        <PixelIcon sprite={DROP} />
         <DaysAgo date={lastWateredDate} />
       </div>
       <div
@@ -47,26 +43,26 @@ export function PlantStats({
             : "Average watering interval"
         }
       >
-        <RefreshCcw size={16} />
+        <PixelIcon sprite={LOOP} />
         {avgWateringIntervalDays !== null ? (
           <span className={statValue()}>~{Math.round(avgWateringIntervalDays)}d</span>
         ) : (
-          <X size={14} className={statValue()} />
+          <PixelIcon sprite={CROSS} />
         )}
         {delayDaysRemaining !== null && (
           <span className={delayValue()}>
-            <Clock size={14} />
+            <PixelIcon sprite={CLOCK} />
             {delayDaysRemaining}d
           </span>
         )}
       </div>
       <div className={statRow()} role="img" aria-label="Last fertilized">
-        <Sprout size={16} />
+        <PixelIcon sprite={SPROUT} />
         <DaysAgo date={lastFertilizedDate} />
       </div>
       {lastRepottedDate && (
         <div className={statRow()} role="img" aria-label="Last repotted">
-          <Cylinder size={16} />
+          <PixelIcon sprite={POT} />
           <DaysAgo date={lastRepottedDate} />
         </div>
       )}

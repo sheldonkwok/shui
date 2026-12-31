@@ -1,35 +1,24 @@
 import { cva } from "class-variance-authority";
-import { cls, colors } from "../styles/palette.ts";
+import { cls } from "../styles/palette.ts";
 
-const tube = cva(
-  [
-    cls.borderGaugeOutline,
-    "w-[7px] h-[26px] box-border p-px border-[1.5px] border-t-0 rounded-b-[5px] flex flex-col justify-end overflow-hidden shrink-0",
-  ],
-  {
-    variants: {
-      hidden: { true: "invisible", false: "" },
-    },
-    defaultVariants: { hidden: false },
-  },
-);
-const fill = cva("w-full rounded-b-[3px]");
+const tube = cva([
+  cls.borderGauge,
+  cls.bgGauge,
+  "w-2 h-[26px] box-border border-2 border-t-0 border-solid flex flex-col justify-end shrink-0",
+]);
+const fill = cva(["w-full", cls.bgWaterBlue]);
+
+const PIXEL = 2;
+const TUBE_PIXELS = 12;
 
 interface ThirstGaugeProps {
   ratio: number;
-  hidden?: boolean;
 }
 
-export function ThirstGauge({ ratio, hidden = false }: ThirstGaugeProps) {
+export function ThirstGauge({ ratio }: ThirstGaugeProps) {
   return (
-    <div className={tube({ hidden })} aria-hidden="true">
-      <div
-        className={fill()}
-        style={{
-          height: `${Math.max(ratio, 0.08) * 100}%`,
-          background: `rgba(${colors.waterBlueRgb}, ${ratio || 0.15})`,
-        }}
-      />
+    <div className={tube()} aria-hidden="true">
+      <div className={fill()} style={{ height: Math.max(1, Math.round(ratio * TUBE_PIXELS)) * PIXEL }} />
     </div>
   );
 }

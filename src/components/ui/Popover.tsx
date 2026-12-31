@@ -21,7 +21,10 @@ export const PopoverContent = React.forwardRef<
     <PopoverPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
-      className={cn("z-50 rounded-md border bg-white p-1 shadow-md", className)}
+      className={cn(
+        "z-50 border-2 border-solid border-[#d3c4a5] bg-[#fffdf6] p-1 shadow-[3px_3px_0_rgba(45,33,13,0.2)]",
+        className,
+      )}
       {...props}
     />
   </PopoverPrimitive.Portal>

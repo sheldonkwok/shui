@@ -11,13 +11,13 @@ const DAYS_PER_WEEK = 7;
 const SPAN = WEEKS * DAYS_PER_WEEK;
 const DAY_MS = 1000 * 60 * 60 * 24;
 
-const grid = cva("flex min-w-fit box-border flex-col gap-[3px] min-[480px]:gap-1");
-const weekRow = cva("flex flex-row items-center gap-[3px] min-[480px]:gap-1");
-const dayCell = cva("w-2.5 h-2.5 min-[480px]:w-3 min-[480px]:h-3 p-0 box-border", {
+const grid = cva("flex min-w-fit box-border flex-col gap-[3px]");
+const weekRow = cva("flex flex-row items-center gap-[3px]");
+const dayCell = cva("w-2.5 h-2.5 min-[480px]:w-3 min-[480px]:h-3 p-0 box-border border-solid", {
   variants: {
     watered: {
-      true: "border-none rounded-[45%_55%_50%_40%] -rotate-[8deg] cursor-pointer transition-transform hover:scale-125 focus-visible:outline-none focus-visible:scale-125",
-      false: [cls.borderPencilLine, "border rounded-[3px]"],
+      true: "border-2 cursor-pointer hover:brightness-90",
+      false: [cls.borderPencil, "border"],
     },
   },
   defaultVariants: { watered: false },
@@ -68,7 +68,11 @@ export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHis
                 key={daysAgo}
                 type="button"
                 className={dayCell({ watered: true })}
-                style={{ background: fertilized ? colors.toggleActive : colors.waterBlue }}
+                style={
+                  fertilized
+                    ? { background: colors.fertilized, borderColor: colors.fertilizedEdge }
+                    : { background: colors.waterBlue, borderColor: colors.waterBlueEdge }
+                }
                 onClick={() => onSelectWatering(latest.id)}
                 aria-label={`Edit watering on ${formatWateringDay(new Date(latest.wateringTime))}`}
               />

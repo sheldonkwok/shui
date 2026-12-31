@@ -6,10 +6,10 @@ import { cls } from "../../styles/palette.ts";
 import { DialogTitle } from "../ui/Dialog.tsx";
 
 const nameInput = cva([
-  notebook.ink,
-  "w-full text-[25px] leading-[1.15] pt-1 pb-0 border-0 border-b-2 bg-transparent focus:outline-none truncate",
+  notebook.title,
+  "w-full h-[38px] p-0 box-border rounded-none border-0 border-b-2 border-solid bg-transparent focus:outline-none truncate",
 ]);
-const nameError = cva("text-[11px] leading-tight text-red-700");
+const nameError = cva(notebook.error);
 const nameInputReadOnly = cva("border-b-transparent cursor-pointer hover:opacity-70");
 const nameInputEditing = cva(["cursor-text", cls.borderBPrimaryGreen]);
 

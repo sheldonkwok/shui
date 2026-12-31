@@ -77,3 +77,20 @@ describe("ButtonContainer failed requests", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 });
+
+describe("ButtonContainer delay wheel", () => {
+  it("delays by the number of days scrolled to", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
+    const onOpenChange = renderContainer();
+    const wheel = screen.getByRole("listbox", { name: "Delay days" });
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("3");
+
+    fireEvent.scroll(wheel, { target: { scrollTop: 5 * 24 } });
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("6");
+    fireEvent.click(screen.getByRole("button", { name: "Delay watering" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse(init.body)).toEqual({ numDays: 6 });
+  });
+});

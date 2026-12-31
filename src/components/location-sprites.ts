@@ -1,7 +1,4 @@
-export interface PixelSprite {
-  palette: Record<string, string>;
-  rows: string[];
-}
+import type { PixelSprite } from "./PixelIcon.tsx";
 
 export const WATERING_CAN: PixelSprite = {
   palette: {

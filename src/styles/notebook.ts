@@ -1,11 +1,28 @@
-const rule =
-  "relative before:content-[''] before:absolute before:bottom-0 before:left-[30px] before:right-5 before:pointer-events-none";
+import { cls } from "./palette.ts";
+
+const type = "font-[Shui,monospace] font-normal";
+const body = `${type} text-[20px] leading-6`;
 
 export const notebook = {
-  ink: "font-[Kalam,cursive] font-normal text-[#2d5f3f]",
-  pencil: "font-[Caveat,cursive] font-medium text-[#6c757d] leading-none whitespace-nowrap",
-  ruled: `${rule} before:h-px before:bg-[#e9dfcd]`,
-  ruledActive: `${rule} before:h-0.5 before:bg-[#2d5f3f]`,
-  pageStack:
-    "shadow-[0_1px_2px_rgba(30,63,43,0.12),3px_3px_0_-1px_#f6eedf,3px_3px_1px_-1px_rgba(30,63,43,0.12),6px_6px_0_-2px_#efe3cf,6px_6px_1px_-2px_rgba(30,63,43,0.14)]",
+  body,
+  ink: `${body} ${cls.textPrimaryGreen}`,
+  title: `${type} text-[30px] leading-9 ${cls.textPrimaryGreen}`,
+  pencil: `${body} whitespace-nowrap ${cls.textPencil}`,
+  error: `${body} m-0 text-red-700`,
+  ruled: `box-border border-0 border-b border-solid ${cls.borderRule}`,
+  ruledActive: `box-border border-0 border-b-2 border-solid ${cls.borderBPrimaryGreen}`,
 };
+
+const frame = "border border-solid border-transparent [image-rendering:pixelated]";
+
+export const frames = {
+  paper: `${frame} [border-image:url(/pixel/frame-paper.png)_10_fill/10px_stretch]`,
+  cream: `${frame} [border-image:url(/pixel/frame-cream.png)_10_fill/10px_stretch]`,
+  blue: `${frame} [border-image:url(/pixel/frame-blue.png)_10_fill/10px_stretch]`,
+  green: `${frame} [border-image:url(/pixel/frame-green.png)_10_fill/10px_stretch]`,
+  onTan: "data-[state=on]:[border-image:url(/pixel/frame-tan.png)_10_fill/10px_stretch]",
+  onSlate: "data-[state=on]:[border-image:url(/pixel/frame-slate.png)_10_fill/10px_stretch]",
+};
+
+export const press =
+  "cursor-pointer hover:brightness-95 active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:translate-y-0";

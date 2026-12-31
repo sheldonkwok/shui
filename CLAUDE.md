@@ -7,6 +7,8 @@ Plant watering tracker and outdoor garden log. Waku (React Server Components) on
 - Use pnpm, not npm, and execa for shelling out.
 - Style with Tailwind classes in `cva(...)` constants at the top of the file, applied as `className={styleName()}`.
 - Don't write code comments: `pnpm check` strips them.
+- The UI is pixel art, so keep everything on whole CSS pixels. The Shui font (`public/shui.woff`) is only sharp at multiples of 10px: use 20px for text and 30px for titles. It's built from `scripts/font/glyphs.txt` by `scripts/font/build.py`.
+- Icons are text grids in `src/components/icon-sprites.ts`, drawn by `PixelIcon`. Frames and tiles are PNGs in `public/pixel`.
 - Never touch `.envrc`.
 
 ## Database

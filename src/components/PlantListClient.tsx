@@ -6,8 +6,8 @@ import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
 import { usePlantLocation } from "../hooks/usePlantLocation.ts";
 import { useSession } from "../hooks/useSession.ts";
-import { notebook } from "../styles/notebook.ts";
-import { cls, colors } from "../styles/palette.ts";
+import { frames, notebook } from "../styles/notebook.ts";
+import { cls } from "../styles/palette.ts";
 import type { ChoreWithStatus, IrrigationSummary, PlantWithStats } from "../types.ts";
 import { ChoreList } from "./ChoreList.tsx";
 import { IrrigationRow } from "./IrrigationRow.tsx";
@@ -15,64 +15,35 @@ import { JournalHeading } from "./JournalHeading.tsx";
 import { LocationToggle } from "./LocationToggle.tsx";
 import { MonsteraPixel } from "./MonsteraPixel.tsx";
 import { Plant } from "./Plant.tsx";
-import { SpiralBinding } from "./SpiralBinding.tsx";
+import { RingBinding } from "./RingBinding.tsx";
 
-const container = cva("mb-10");
-const panelWrap = cva("relative pt-[52px]");
-const logoMark = cva("absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 z-10 [image-rendering:pixelated]");
-const sproutButton = cva([
-  cls.textPrimaryGreen,
-  cls.hoverTextPrimaryGreenDark,
-  "absolute top-[30px] right-[34px] z-[11] w-8 h-8 p-0 bg-transparent border-none cursor-pointer flex flex-col items-center transition-colors duration-200",
+const soil = cva(
+  "absolute inset-x-0 top-[82px] h-[46px] bg-[url(/pixel/soil.png)] bg-repeat-x [image-rendering:pixelated] pointer-events-none",
+);
+const notebookWrap = cva("relative pt-[72px]");
+const logoMark = cva(
+  "absolute top-0 left-[round(down,calc(50%-32px),1px)] w-16 h-16 z-[3] [image-rendering:pixelated]",
+);
+const sproutButton = cva(
+  "absolute top-[18px] right-7 z-[3] block p-1.5 bg-transparent border-none cursor-pointer",
+);
+const page = cva([
+  frames.paper,
+  "relative px-[19px] pt-[21px] pb-[35px] shadow-[3px_3px_0_#e8d9bf,6px_6px_0_#dccbab]",
 ]);
-const panelCard = cva([cls.bgPageBackground, notebook.pageStack, "relative rounded-[3px_14px_14px_3px]"]);
-const dirtBed = cva([cls.bgToggleActive, "h-2.5 rounded-[3px_14px_0_0]"]);
-const paper = cva("pt-3 pb-[46px] rounded-[0_0_14px_3px]");
-const draftRow = cva([notebook.ruledActive, "flex items-center h-[46px] pl-[51px] pr-[86px]"]);
+const draftRow = cva([notebook.ruledActive, "flex items-center h-[52px] pl-[22px]"]);
 const draftInput = cva([
   notebook.ink,
-  "flex-1 min-w-0 bg-transparent border-0 outline-none text-xl leading-[1.2] pt-1 px-px",
-  cls.placeholderPencilGrey,
+  cls.placeholderPencil,
+  "flex-1 min-w-0 rounded-none bg-transparent border-0 outline-none p-0",
 ]);
-const addError = cva("pl-[51px] pr-3 pt-1 text-[11px] leading-tight text-red-700");
+const addError = cva([notebook.error, "pl-[22px] py-2"]);
 const list = cva("list-none p-0 m-0");
 const emptyPage = cva(
-  "relative min-h-[138px] pl-[51px] pr-[110px] before:content-[''] before:absolute before:inset-y-0 before:left-[30px] before:right-5 before:pointer-events-none before:bg-[linear-gradient(transparent_45px,#e9dfcd_45px)] before:[background-size:100%_46px]",
+  "relative min-h-[156px] pl-[22px] pr-[92px] bg-[linear-gradient(transparent_51px,#ebe2d1_51px)] bg-[size:100%_52px]",
 );
-const emptyArrow = cva("absolute right-[30px] top-0");
-const noPlants = cva([notebook.ink, cls.textMuted, "m-0 text-xl leading-[46px]"]);
-
-const DIRT_STYLE: React.CSSProperties = {
-  backgroundImage: [
-    "radial-gradient(circle at 6px 4px, color-mix(in oklch, #d8b88b 62%, #1e3f2b) 0 1.2px, transparent 1.2px)",
-    "radial-gradient(circle at 23px 7px, color-mix(in oklch, #d8b88b 62%, #1e3f2b) 0 1px, transparent 1px)",
-    "radial-gradient(circle at 38px 3px, color-mix(in oklch, #d8b88b 62%, #1e3f2b) 0 1.4px, transparent 1.4px)",
-    "radial-gradient(circle at 52px 6px, color-mix(in oklch, #d8b88b 62%, #1e3f2b) 0 1px, transparent 1px)",
-  ].join(","),
-  backgroundRepeat: "repeat-x",
-  backgroundSize: "68px 100%",
-  borderTop: "3px solid color-mix(in oklch, #d8b88b 78%, #1e3f2b)",
-};
-
-function EmptyArrow() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="78"
-      height="74"
-      viewBox="0 0 78 74"
-      fill="none"
-      stroke={colors.pencilGrey}
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={emptyArrow()}
-    >
-      <path d="M6 68 C 24 66, 52 54, 54 10" />
-      <path d="M45 18 L54 8 L61 19" />
-    </svg>
-  );
-}
+const emptyArrow = cva("absolute right-1.5 top-0 [image-rendering:pixelated]");
+const noPlants = cva([notebook.ink, "m-0 leading-[52px]!"]);
 
 function thirstBand(daysUntilNextWatering: number | null): number {
   if (daysUntilNextWatering === null) return 2;
@@ -146,8 +117,9 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
   };
 
   return (
-    <div className={container()}>
-      <div className={panelWrap()}>
+    <>
+      <div aria-hidden="true" className={soil()} />
+      <div className={notebookWrap()}>
         <img src="/shui.png" alt="Shui" className={logoMark()} />
         <LocationToggle value={location} onChange={setLocation} />
         {loggedIn ? (
@@ -164,70 +136,67 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
             <MonsteraPixel />
           </a>
         )}
-        <div className={panelCard()}>
-          <div aria-hidden="true" className={dirtBed()} style={DIRT_STYLE} />
-          <SpiralBinding />
-          <div className={paper()}>
-            {adding && (
-              <div className={draftRow()}>
-                <input
-                  ref={inputRef}
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value);
+        <div className={page()}>
+          <RingBinding />
+          {adding && (
+            <div className={draftRow()}>
+              <input
+                ref={inputRef}
+                value={draft}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  setAddFailed(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commit();
+                  }
+                  if (e.key === "Escape") {
+                    setAdding(false);
+                    setDraft("");
                     setAddFailed(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      commit();
-                    }
-                    if (e.key === "Escape") {
-                      setAdding(false);
-                      setDraft("");
-                      setAddFailed(false);
-                    }
-                  }}
-                  onBlur={() => {
-                    if (!draft.trim()) setAdding(false);
-                  }}
-                  placeholder={location === "indoor" ? "Add a new plant" : "Add an outdoor plant"}
-                  disabled={pending}
-                  className={draftInput()}
-                />
-              </div>
-            )}
-            {addFailed && (
-              <p className={addError()} role="alert">
-                Couldn't add plant
+                  }
+                }}
+                onBlur={() => {
+                  if (!draft.trim()) setAdding(false);
+                }}
+                placeholder={location === "indoor" ? "Add a new plant" : "Add an outdoor plant"}
+                disabled={pending}
+                className={draftInput()}
+              />
+            </div>
+          )}
+          {addFailed && (
+            <p className={addError()} role="alert">
+              Couldn't add plant
+            </p>
+          )}
+          {location === "outdoor" && (
+            <div>
+              <IrrigationRow irrigation={garden.irrigation} loggedIn={loggedIn} />
+              <ChoreList chores={garden.chores} plants={plants} loggedIn={loggedIn} />
+              <JournalHeading>Plants</JournalHeading>
+            </div>
+          )}
+          {plants.length > 0 ? (
+            <ul className={list()}>
+              {rows.map(({ plant, gap }) => (
+                <Plant key={plant.id} plant={plant} gap={gap} />
+              ))}
+            </ul>
+          ) : (
+            <div className={emptyPage()}>
+              <img src="/pixel/arrow.png" alt="" width={78} height={74} className={emptyArrow()} />
+              <p className={noPlants()}>
+                {location === "indoor"
+                  ? "No plants yet. Add your first plant above!"
+                  : "No outdoor plants yet. Add your first one above!"}
               </p>
-            )}
-            {location === "outdoor" && (
-              <div>
-                <IrrigationRow irrigation={garden.irrigation} loggedIn={loggedIn} />
-                <ChoreList chores={garden.chores} plants={plants} loggedIn={loggedIn} />
-                <JournalHeading>Plants</JournalHeading>
-              </div>
-            )}
-            {plants.length > 0 ? (
-              <ul className={list()}>
-                {rows.map(({ plant, gap }) => (
-                  <Plant key={plant.id} plant={plant} gap={gap} />
-                ))}
-              </ul>
-            ) : (
-              <div className={emptyPage()}>
-                <EmptyArrow />
-                <p className={noPlants()}>
-                  {location === "indoor"
-                    ? "No plants yet. Add your first plant above!"
-                    : "No outdoor plants yet. Add your first one above!"}
-                </p>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

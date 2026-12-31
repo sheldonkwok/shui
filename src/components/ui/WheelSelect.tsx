@@ -2,49 +2,52 @@
 
 import { cva } from "class-variance-authority";
 import * as React from "react";
-import { twMerge } from "tailwind-merge";
-import { cls } from "../../styles/palette.ts";
+import { frames, notebook } from "../../styles/notebook.ts";
+import { DOWN, UP } from "../icon-sprites.ts";
+import { PixelIcon } from "../PixelIcon.tsx";
 
 const ITEM_HEIGHT = 24;
 
-const wheel = cva([
-  "relative h-9 w-12 shrink-0 overflow-y-auto overscroll-contain snap-y snap-mandatory rounded-md border bg-transparent py-1.5 text-sm",
-  "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-  "[mask-image:linear-gradient(to_bottom,transparent,black_20%,black_80%,transparent)]",
-  "focus-visible:outline-none",
-  cls.borderInput,
-  cls.focusBorderPrimaryGreen,
-  cls.focusShadowPrimaryGreen,
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
-]);
-const wheelItem = cva("flex h-6 snap-center items-center justify-center", {
-  variants: {
-    selected: {
-      true: ["font-semibold", cls.textPrimaryGreen],
-      false: "text-gray-400",
+const box = cva([frames.cream, "relative w-10 h-14 shrink-0 box-border"], {
+  variants: { disabled: { true: "opacity-40", false: "" } },
+});
+const wheel = cva(
+  [
+    "h-full box-border py-[15px] overscroll-contain snap-y snap-mandatory",
+    "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+    "[mask-image:linear-gradient(transparent_13px,black_13px,black_calc(100%-13px),transparent_calc(100%-13px))]",
+    "peer focus-visible:outline-none",
+  ],
+  {
+    variants: {
+      disabled: { true: "overflow-hidden cursor-not-allowed", false: "overflow-y-auto cursor-pointer" },
     },
+  },
+);
+const wheelItem = cva([notebook.ink, "h-6 snap-center text-center select-none"]);
+const focusRing = cva(
+  "absolute -inset-0.5 pointer-events-none peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-[#1f4a78]",
+);
+const arrow = cva("absolute left-[9px] pointer-events-none", {
+  variants: {
+    side: { top: "top-1", bottom: "bottom-1" },
+    spent: { true: "opacity-40", false: "" },
   },
 });
 
-export interface WheelSelectProps extends Omit<React.ComponentProps<"div">, "onChange"> {
+interface WheelSelectProps {
   value: number;
   onChange: (value: number) => void;
-  min?: number;
-  max?: number;
+  min: number;
+  max: number;
   disabled?: boolean;
+  label: string;
 }
 
-export function WheelSelect({
-  value,
-  onChange,
-  min = 1,
-  max = 7,
-  disabled,
-  className,
-  ...props
-}: WheelSelectProps) {
+export function WheelSelect({ value, onChange, min, max, disabled = false, label }: WheelSelectProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  const clamp = (next: number) => Math.min(max, Math.max(min, next));
 
   React.useLayoutEffect(() => {
     const el = ref.current;
@@ -53,40 +56,43 @@ export function WheelSelect({
   }, [value, min]);
 
   return (
-    <div
-      ref={ref}
-      role="listbox"
-      tabIndex={disabled ? -1 : 0}
-      aria-disabled={disabled || undefined}
-      aria-orientation="vertical"
-      className={twMerge(wheel(), disabled && "overflow-hidden", className)}
-      onScroll={(e) => {
-        if (disabled) return;
-        const index = Math.round(e.currentTarget.scrollTop / ITEM_HEIGHT);
-        const next = Math.min(max, Math.max(min, min + index));
-        if (next !== value) onChange(next);
-      }}
-      onKeyDown={(e) => {
-        if (disabled) return;
-        const delta = { ArrowUp: -1, ArrowDown: 1, PageUp: -7, PageDown: 7 }[e.key];
-        if (delta !== undefined) {
-          e.preventDefault();
-          onChange(Math.min(max, Math.max(min, value + delta)));
-        }
-      }}
-      {...props}
-    >
-      {options.map((n) => (
-        <div
-          key={n}
-          role="option"
-          tabIndex={-1}
-          aria-selected={n === value}
-          className={wheelItem({ selected: n === value })}
-        >
-          {n}
-        </div>
-      ))}
+    <div className={box({ disabled })}>
+      <div
+        ref={ref}
+        role="listbox"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
+        aria-disabled={disabled || undefined}
+        aria-orientation="vertical"
+        className={wheel({ disabled })}
+        onScroll={(e) => {
+          if (disabled) return;
+          const next = clamp(min + Math.round(e.currentTarget.scrollTop / ITEM_HEIGHT));
+          if (next !== value) onChange(next);
+        }}
+        onClick={(e) => {
+          if (disabled) return;
+          const { top, height } = e.currentTarget.getBoundingClientRect();
+          onChange(clamp(value + (e.clientY < top + height / 2 ? 1 : -1)));
+        }}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          const delta = { ArrowUp: -1, ArrowDown: 1, PageUp: -7, PageDown: 7 }[e.key];
+          if (delta !== undefined) {
+            e.preventDefault();
+            onChange(clamp(value + delta));
+          }
+        }}
+      >
+        {options.map((n) => (
+          <div key={n} role="option" tabIndex={-1} aria-selected={n === value} className={wheelItem()}>
+            {n}
+          </div>
+        ))}
+      </div>
+      <div aria-hidden="true" className={focusRing()} />
+      <PixelIcon sprite={UP} scale={2} className={arrow({ side: "top", spent: value >= max })} />
+      <PixelIcon sprite={DOWN} scale={2} className={arrow({ side: "bottom", spent: value <= min })} />
     </div>
   );
 }

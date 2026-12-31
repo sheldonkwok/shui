@@ -1,65 +1,43 @@
 "use client";
 
 import { cva } from "class-variance-authority";
-import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
 import { formatMonthRange } from "../garden-utils.ts";
 import { notebook } from "../styles/notebook.ts";
-import { cls, colors } from "../styles/palette.ts";
+import { cls } from "../styles/palette.ts";
 import type { ChoreWithStatus, PlantWithStats } from "../types.ts";
 import { ChoreForm } from "./ChoreForm.tsx";
+import { BOX, BOX_CHECKED, CROSS, PLUS } from "./icon-sprites.ts";
 import { JournalHeading } from "./JournalHeading.tsx";
+import { PixelIcon } from "./PixelIcon.tsx";
 
 const iconButton = cva([
-  cls.textPrimaryGreen,
-  cls.hoverBgHover,
-  "w-7 h-7 flex items-center justify-center rounded border-none bg-transparent cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
+  cls.hoverBgCream,
+  "w-8 h-8 -mr-2 p-0 shrink-0 flex items-center justify-center border-none bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
 const list = cva("list-none p-0 m-0");
-const choreRow = cva([notebook.ruled, "flex items-center gap-2.5 h-14 pl-[26px] pr-[14px]"], {
+const choreRow = cva([notebook.ruled, "flex items-center h-16"]);
+const choreText = cva("flex-1 min-w-0");
+const choreLine = cva("flex items-center justify-between gap-2 h-6");
+const tickBox = cva(
+  "w-[34px] h-11 -ml-1 p-0 shrink-0 flex items-center border-none bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+);
+const tick = cva("-mt-1");
+const choreTitle = cva([notebook.body, "min-w-0 truncate"], {
   variants: {
-    status: { due: "", done: "", upcoming: "[&>*]:opacity-50" },
+    status: {
+      due: cls.textPrimaryGreen,
+      done: [cls.textInkFaded, "line-through decoration-2"],
+      upcoming: cls.textInkFaded,
+    },
   },
 });
-const choreText = cva("flex-1 min-w-0 pt-1.5 flex flex-col");
-const tickBox = cva(
-  "w-7 h-7 p-1 flex items-center justify-center rounded border-none bg-transparent cursor-pointer shrink-0 disabled:cursor-not-allowed",
-);
-const choreTitle = cva([notebook.ink, "text-lg leading-[1.15] truncate"], {
-  variants: { done: { true: "line-through opacity-60", false: "" } },
-});
-const choreMeta = cva([notebook.pencil, "-mt-0.5 pb-1 pr-0.5 text-lg truncate"]);
-const empty = cva([
-  notebook.ruled,
-  notebook.ink,
-  cls.textMuted,
-  "m-0 flex h-[46px] items-center pl-[51px] text-lg",
-]);
-const errorText = cva("pl-[51px] text-[11px] leading-tight text-red-700");
-
-function TickBox({ checked }: { checked: boolean }) {
-  return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
-      <path
-        d="M3.5 4.2 L16.3 3.6 L16.8 16.2 L3.2 16.6 Z"
-        stroke={colors.textMuted}
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      {checked && (
-        <path
-          d="M5.5 10.5 L9 14 L18.5 2.5"
-          stroke={colors.primaryGreen}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-    </svg>
-  );
-}
+const choreMeta = cva([notebook.pencil, "min-w-0 truncate"]);
+const choreMonths = cva([notebook.pencil, "shrink-0"]);
+const empty = cva([notebook.ruled, notebook.pencil, "m-0 flex h-[52px] items-center pl-[22px]"]);
+const errorText = cva([notebook.error, "pl-[22px] py-2"]);
 
 interface ChoreRowProps {
   chore: ChoreWithStatus;
@@ -72,7 +50,7 @@ interface ChoreRowProps {
 function ChoreRow({ chore, loggedIn, pending, onToggle, onRemove }: ChoreRowProps) {
   const done = chore.status === "done";
   return (
-    <li className={choreRow({ status: chore.status })}>
+    <li className={choreRow()}>
       <button
         type="button"
         className={tickBox()}
@@ -80,25 +58,28 @@ function ChoreRow({ chore, loggedIn, pending, onToggle, onRemove }: ChoreRowProp
         disabled={!loggedIn || pending || chore.status === "upcoming"}
         aria-label={done ? `Mark ${chore.title} not done` : `Mark ${chore.title} done`}
       >
-        <TickBox checked={done} />
+        <PixelIcon sprite={done ? BOX_CHECKED : BOX} scale={2} className={tick()} />
       </button>
       <div className={choreText()}>
-        <span className={choreTitle({ done })}>{chore.title}</span>
-        <span className={choreMeta()}>
-          {[chore.plantName, formatMonthRange(chore.startMonth, chore.endMonth)].filter(Boolean).join(" · ")}
-        </span>
+        <div className={choreLine()}>
+          <span className={choreTitle({ status: chore.status })}>{chore.title}</span>
+          {loggedIn && (
+            <button
+              type="button"
+              className={iconButton()}
+              onClick={onRemove}
+              disabled={pending}
+              aria-label={`Delete ${chore.title}`}
+            >
+              <PixelIcon sprite={CROSS} scale={2} />
+            </button>
+          )}
+        </div>
+        <div className={choreLine()}>
+          {chore.plantName && <span className={choreMeta()}>{chore.plantName}</span>}
+          <span className={choreMonths()}>{formatMonthRange(chore.startMonth, chore.endMonth)}</span>
+        </div>
       </div>
-      {loggedIn && (
-        <button
-          type="button"
-          className={iconButton()}
-          onClick={onRemove}
-          disabled={pending}
-          aria-label={`Delete ${chore.title}`}
-        >
-          <X size={14} />
-        </button>
-      )}
     </li>
   );
 }
@@ -169,7 +150,7 @@ export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
               onClick={() => setAdding((a) => !a)}
               aria-label={adding ? "Cancel new chore" : "Add a chore"}
             >
-              {adding ? <X size={16} /> : <Plus size={16} />}
+              <PixelIcon sprite={adding ? CROSS : PLUS} scale={2} />
             </button>
           )
         }
