@@ -28,7 +28,7 @@ export default function Root({ children }: RootProps) {
         <meta name="theme-color" content="#f5e9d8" />
         <link rel="preload" href="/shui.woff" as="font" type="font/woff" crossOrigin="anonymous" />
         <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="icon" type="image/png" href="/shui.png" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <title>Shui App</title>
       </head>

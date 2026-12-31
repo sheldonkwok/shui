@@ -13,6 +13,7 @@ import { ChoreList } from "./ChoreList.tsx";
 import { IrrigationRow } from "./IrrigationRow.tsx";
 import { JournalHeading } from "./JournalHeading.tsx";
 import { LocationToggle } from "./LocationToggle.tsx";
+import { Meter } from "./Meter.tsx";
 import { MonsteraPixel } from "./MonsteraPixel.tsx";
 import { Plant } from "./Plant.tsx";
 import { RingBinding } from "./RingBinding.tsx";
@@ -21,9 +22,7 @@ const soil = cva(
   "absolute inset-x-0 top-[82px] h-[46px] bg-[url(/pixel/soil.png)] bg-repeat-x [image-rendering:pixelated] pointer-events-none",
 );
 const notebookWrap = cva("relative pt-[72px]");
-const logoMark = cva(
-  "absolute top-0 left-[round(down,calc(50%-32px),1px)] w-16 h-16 z-[3] [image-rendering:pixelated]",
-);
+const logoMark = cva("absolute top-0 left-[round(down,calc(50%-32px),1px)] w-16 h-16 z-[3]");
 const sproutButton = cva(
   "absolute top-[18px] right-7 z-[3] block p-1.5 bg-transparent border-none cursor-pointer",
 );
@@ -120,7 +119,9 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
     <>
       <div aria-hidden="true" className={soil()} />
       <div className={notebookWrap()}>
-        <img src="/shui.png" alt="Shui" className={logoMark()} />
+        <div className={logoMark()}>
+          <Meter />
+        </div>
         <LocationToggle value={location} onChange={setLocation} />
         {loggedIn ? (
           <button

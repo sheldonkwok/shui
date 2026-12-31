@@ -1,4 +1,4 @@
-import type { PixelSprite } from "./PixelIcon.tsx";
+import type { PixelSprite } from "./pixel-sprite.ts";
 
 export const DROP: PixelSprite = {
   palette: { A: "#1f4a78", B: "#357abd", C: "#6d94c5", D: "#b9d3ef" },
