@@ -1,26 +1,26 @@
 "use client";
 
 import { cva } from "class-variance-authority";
-import { Droplets } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
-import { notebook } from "../styles/notebook.ts";
-import { cls } from "../styles/palette.ts";
+import { frames, notebook, press } from "../styles/notebook.ts";
 import type { IrrigationSummary } from "../types.ts";
 import { formatCalendarDaysAgo } from "../utils.ts";
 import { getExpectedDayRatio } from "../water-utils.ts";
+import { DROP_WHITE } from "./icon-sprites.ts";
+import { PixelIcon } from "./PixelIcon.tsx";
 import { ThirstGauge } from "./ThirstGauge.tsx";
 
-const row = cva([notebook.ruled, "flex items-center gap-3.5 h-[46px] pl-[30px] pr-[18px]"]);
-const label = cva([notebook.ink, "flex-1 min-w-0 pt-1 text-xl leading-[1.1] truncate"]);
-const lastRun = cva([notebook.pencil, "text-xl"]);
+const row = cva([notebook.ruled, "flex items-center gap-3.5 h-[52px]"]);
+const label = cva([notebook.ink, "flex-1 min-w-0 truncate"]);
+const lastRun = cva([notebook.pencil]);
 const runButton = cva([
-  cls.bgWaterBlue,
-  cls.hoverBgWaterBlueDark,
-  "w-9 h-8 flex items-center justify-center text-white border-none rounded cursor-pointer transition-colors active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed",
+  frames.blue,
+  press,
+  "w-9 h-8 p-0 box-border shrink-0 flex items-center justify-center bg-transparent",
 ]);
-const errorText = cva("pl-[51px] pr-3 text-[11px] leading-tight text-red-700");
+const errorText = cva([notebook.error, "pl-[22px] py-2"]);
 
 interface IrrigationRowProps {
   irrigation: IrrigationSummary;
@@ -66,7 +66,7 @@ export function IrrigationRow({ irrigation, loggedIn }: IrrigationRowProps) {
             disabled={pending}
             aria-label="Log irrigation run"
           >
-            <Droplets size={18} />
+            <PixelIcon sprite={DROP_WHITE} />
           </button>
         )}
       </div>

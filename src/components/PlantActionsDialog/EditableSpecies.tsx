@@ -3,18 +3,24 @@
 import { cva, cx } from "class-variance-authority";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client.ts";
+import { notebook } from "../../styles/notebook.ts";
 import { cls } from "../../styles/palette.ts";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/Popover.tsx";
 import { useSpeciesSuggestions } from "./useSpeciesSuggestions.ts";
 
 const speciesInput = cva([
-  cls.textMuted,
-  "text-sm font-normal italic w-full border-0 border-b-2 bg-transparent focus:outline-none",
+  notebook.pencil,
+  cls.placeholderPencil,
+  "w-full h-[26px] p-0 box-border rounded-none border-0 border-b-2 border-solid bg-transparent focus:outline-none truncate",
 ]);
-const speciesError = cva("text-[11px] leading-tight text-red-700 not-italic");
+const speciesError = cva(notebook.error);
 const speciesInputReadOnly = cva("border-b-transparent cursor-pointer hover:opacity-70");
 const speciesInputEditing = cva(["cursor-text", cls.borderBPrimaryGreen]);
-const suggestionItem = cva(["px-2 py-1.5 text-sm cursor-pointer rounded-sm", cls.hoverBgHover]);
+const suggestionItem = cva([
+  notebook.ink,
+  cls.hoverBgCream,
+  "block w-full px-2 py-1.5 border-none bg-transparent text-left cursor-pointer",
+]);
 
 interface EditableSpeciesProps {
   plantId: number;
@@ -129,7 +135,8 @@ export function EditableSpecies({ plantId, species, onClassified, canEdit }: Edi
           />
         </PopoverAnchor>
         <PopoverContent
-          className="w-64 p-1"
+          align="start"
+          className="box-border w-72 p-1"
           onOpenAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={() => setIsOpen(false)}
         >

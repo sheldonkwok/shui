@@ -1,41 +1,35 @@
 "use client";
 
 import { cva } from "class-variance-authority";
-import {
-  ArrowLeft,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Cylinder,
-  Droplets,
-  Sprout,
-  Trash2,
-} from "lucide-react";
 import { useMemo, useState } from "react";
 import { apiClient } from "../../api/client.ts";
-import { cls, colors } from "../../styles/palette.ts";
+import { frames, notebook, press } from "../../styles/notebook.ts";
+import { cls } from "../../styles/palette.ts";
 import type { WateringEntry } from "../../types.ts";
 import { formatCalendarDaysAgo, formatWateringDay, formatWateringTime } from "../../utils.ts";
+import { BACK, CALENDAR, CLOCK, DROP, NEXT, POT, PREVIOUS, SPROUT, TRASH } from "../icon-sprites.ts";
+import { PixelIcon } from "../PixelIcon.tsx";
 import { Separator } from "../ui/Separator.tsx";
 import { Toggle } from "../ui/Toggle.tsx";
 
-const panel = cva("flex w-full min-w-0 box-border flex-col gap-3.5 p-[18px]");
-const header = cva("flex items-center gap-2");
+const panel = cva("flex w-full min-w-0 box-border flex-col gap-3 px-[15px] pt-[15px] pb-[19px]");
+const header = cva("flex items-center gap-2 h-8 -mx-2");
 const iconButton = cva([
-  cls.textPrimaryGreen,
-  cls.hoverBgHover,
-  "flex h-7 w-7 shrink-0 items-center justify-center rounded border-none bg-transparent cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
+  cls.hoverBgCream,
+  "flex w-8 h-8 p-0 shrink-0 items-center justify-center border-none bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
-const title = cva([cls.textPrimaryGreenDark, "flex-1 min-w-0 truncate text-base font-medium"]);
-const siblingNav = cva(["flex items-center gap-0.5 text-[13px]", cls.textSecondary]);
-const statsList = cva("flex flex-col gap-2");
-const statRow = cva(["flex items-center gap-2 text-[13px]", cls.textSecondary]);
-const controls = cva("flex items-center gap-2.5");
-const panelError = cva("text-[11px] leading-tight text-red-700");
+const title = cva([notebook.ink, "flex-1 min-w-0 truncate"]);
+const siblingNav = cva([notebook.pencil, "flex items-center"]);
+const rule = cva(cls.bgRule);
+const statsList = cva("flex flex-col gap-1");
+const statRow = cva([notebook.pencil, "flex items-center gap-2.5 h-[26px]"]);
+const controls = cva("flex items-center gap-2");
+const panelError = cva(notebook.error);
 const deleteButton = cva([
-  cls.borderInput,
-  "ml-auto flex h-10 items-center gap-1.5 rounded-md border bg-transparent px-3 text-[13px] text-red-700 cursor-pointer transition-colors hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed",
+  notebook.body,
+  frames.cream,
+  press,
+  "ml-auto flex h-10 items-center gap-2 px-3 box-border bg-transparent text-red-700",
 ]);
 
 function startOfDay(date: Date): number {
@@ -115,7 +109,7 @@ export function WateringEditPanel({
     <div className={panel()}>
       <div className={header()}>
         <button type="button" className={iconButton()} onClick={onBack} aria-label="Back to plant actions">
-          <ArrowLeft size={18} />
+          <PixelIcon sprite={BACK} scale={2} />
         </button>
         <span className={title()}>Watering</span>
         {sameDay.length > 1 && (
@@ -127,7 +121,7 @@ export function WateringEditPanel({
               disabled={position <= 0}
               aria-label="Previous watering this day"
             >
-              <ChevronLeft size={16} />
+              <PixelIcon sprite={PREVIOUS} scale={2} />
             </button>
             <span>
               {position + 1}/{sameDay.length}
@@ -139,60 +133,48 @@ export function WateringEditPanel({
               disabled={position === sameDay.length - 1}
               aria-label="Next watering this day"
             >
-              <ChevronRight size={16} />
+              <PixelIcon sprite={NEXT} scale={2} />
             </button>
           </div>
         )}
       </div>
 
-      <Separator />
+      <Separator className={rule()} />
 
       <div className={statsList()}>
         <div className={statRow()} role="img" aria-label="Watering date">
-          <CalendarDays size={16} />
+          <PixelIcon sprite={CALENDAR} />
           <span>{formatWateringDay(wateredAt)}</span>
         </div>
         <div className={statRow()} role="img" aria-label="Watering time">
-          <Clock size={16} />
+          <PixelIcon sprite={CLOCK} />
           <span>{formatWateringTime(wateredAt)}</span>
         </div>
         <div className={statRow()} role="img" aria-label="Watered">
-          <Droplets size={16} />
+          <PixelIcon sprite={DROP} />
           <span>{formatCalendarDaysAgo(wateredAt)}</span>
         </div>
       </div>
 
-      <Separator />
+      <Separator className={rule()} />
 
       <div className={controls()}>
         <Toggle
           pressed={watering.fertilized}
           onPressedChange={(fertilized) => handleFlagChange({ fertilized })}
           disabled={!loggedIn || pending}
-          variant="outline"
-          size="lg"
           aria-label="Toggle fertilize"
         >
-          <Sprout
-            size={18}
-            fill={watering.fertilized ? colors.lightGreen : "none"}
-            color={watering.fertilized ? colors.lightGreen : undefined}
-          />
+          <PixelIcon sprite={SPROUT} />
         </Toggle>
         <Toggle
           pressed={watering.repot}
           onPressedChange={(repot) => handleFlagChange({ repot })}
           disabled={!loggedIn || pending}
-          variant="outline"
-          size="lg"
           tone="slate"
           aria-label="Toggle repot"
         >
-          <Cylinder
-            size={18}
-            fill={watering.repot ? colors.lightSlate : "none"}
-            color={watering.repot ? colors.lightSlate : undefined}
-          />
+          <PixelIcon sprite={POT} />
         </Toggle>
         <button
           type="button"
@@ -201,7 +183,7 @@ export function WateringEditPanel({
           disabled={!loggedIn || pending}
           aria-label="Delete watering"
         >
-          <Trash2 size={16} />
+          <PixelIcon sprite={TRASH} />
           Delete
         </button>
       </div>

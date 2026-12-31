@@ -1,32 +1,38 @@
 import { cva } from "class-variance-authority";
-import { Droplets, Sprout, TimerReset } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "waku";
 import { apiClient } from "../../api/client.ts";
-import { cls, colors } from "../../styles/palette.ts";
+import { frames, notebook, press } from "../../styles/notebook.ts";
+import { DROP_WHITE, SPROUT, TIMER } from "../icon-sprites.ts";
+import { PixelIcon } from "../PixelIcon.tsx";
+import { Stepper } from "../ui/Stepper.tsx";
 import { Toggle } from "../ui/Toggle.tsx";
-import { WheelSelect } from "../ui/WheelSelect.tsx";
 
 const waterButton = cva([
-  cls.bgWaterBlue,
-  cls.hoverBgWaterBlueDark,
-  "flex-1 min-h-[76px] flex items-center justify-center text-white border-none rounded transition-colors active:translate-y-px [&>svg]:fill-white/0 [&>svg]:transition-[fill] [&>svg]:duration-1000 hover:[&>svg]:animate-[fill-pulse_1s_ease-in-out_infinite] disabled:opacity-40 disabled:cursor-not-allowed",
+  frames.blue,
+  press,
+  "group h-[78px] p-0 box-border flex items-center justify-center bg-transparent",
 ]);
+const waterIcon = cva("motion-reduce:animate-none!", {
+  variants: {
+    watering: {
+      true: "animate-[drip_0.6s_steps(2)_infinite]",
+      false: "group-enabled:group-hover:animate-[drip_0.6s_steps(2)_infinite]",
+    },
+  },
+});
 const buttonContainer = cva([
-  cls.bgPageBackground,
-  cls.borderPencilLine,
-  "w-[104px] min-[480px]:w-[122px] box-border flex-shrink-0 mt-[18px] pt-0 pr-2.5 pb-[18px] pl-2.5 min-[480px]:pr-3.5 min-[480px]:pl-3.5 flex flex-col gap-2.5 border-0 border-l-[1.5px] border-dashed",
+  "relative w-[82px] box-content shrink-0 pl-3 pr-[11px] flex flex-col gap-2",
+  "before:content-[''] before:absolute before:left-0 before:inset-y-0 before:w-0.5 before:bg-[repeating-linear-gradient(#d3c4a5_0_6px,transparent_6px_10px)]",
 ]);
-const delayGroupButton = cva([
-  "inline-flex h-9 flex-1 items-center justify-center rounded-md border bg-transparent transition-colors",
-  cls.borderInput,
-  cls.textPrimaryGreen,
-  cls.hoverBgHover,
-  "disabled:opacity-40 disabled:cursor-not-allowed",
+const delayRow = cva("flex gap-1.5");
+const delayButton = cva([
+  frames.cream,
+  press,
+  "w-9 h-14 p-0 box-border shrink-0 flex items-center justify-center bg-transparent",
 ]);
-const delayRow = cva("flex w-full items-center gap-1.5");
 const DEFAULT_DELAY_DAYS = 3;
-const delayError = cva(["text-[11px] leading-tight text-red-700 text-center"]);
+const errorText = cva([notebook.error, "text-center"]);
 
 interface ButtonContainerProps {
   plantId: number;
@@ -99,55 +105,48 @@ export function ButtonContainer({ plantId, loggedIn, open, onOpenChange }: Butto
   return (
     <div className={buttonContainer()}>
       <button
-        className={`${waterButton()} ${isWatering ? "[&>svg]:animate-[fill-pulse_1s_ease-in-out_infinite]" : ""}`}
+        className={waterButton()}
         type="button"
         onClick={handleWater}
         disabled={!loggedIn || isWatering}
         aria-label="Water plant"
       >
-        <Droplets size={30} />
+        <PixelIcon sprite={DROP_WHITE} scale={2} className={waterIcon({ watering: isWatering })} />
       </button>
       <Toggle
         pressed={fertilizeToggled}
         onPressedChange={setFertilizeToggled}
         disabled={!loggedIn}
-        variant="outline"
-        size="lg"
         aria-label="Toggle fertilize"
-        className="w-full"
       >
-        <Sprout
-          size={18}
-          fill={fertilizeToggled ? colors.lightGreen : "none"}
-          color={fertilizeToggled ? colors.lightGreen : undefined}
-        />
+        <PixelIcon sprite={SPROUT} />
       </Toggle>
       <div className={delayRow()}>
-        <WheelSelect
+        <Stepper
           value={delayDays}
           onChange={setDelayDays}
           min={1}
           max={7}
           disabled={!loggedIn}
-          aria-label="Delay days"
+          label="Delay days"
         />
         <button
-          className={delayGroupButton()}
+          className={delayButton()}
           type="button"
           onClick={handleDelay}
           disabled={!loggedIn}
           aria-label="Delay watering"
         >
-          <TimerReset size={16} />
+          <PixelIcon sprite={TIMER} />
         </button>
       </div>
       {waterFailed && (
-        <p className={delayError()} role="alert">
+        <p className={errorText()} role="alert">
           Couldn't water
         </p>
       )}
       {delayFailed && (
-        <p className={delayError()} role="alert">
+        <p className={errorText()} role="alert">
           Couldn't delay
         </p>
       )}

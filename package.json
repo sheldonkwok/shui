@@ -26,7 +26,6 @@
     "drizzle-orm": "~0.45.4",
     "hono": "~5.0.7",
     "hono-rate-limiter": "^0.5.5",
-    "lucide-react": "^1.97.0",
     "postgres": "^4.4.0",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",

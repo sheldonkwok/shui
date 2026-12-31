@@ -2,54 +2,17 @@
 
 import { cva } from "class-variance-authority";
 import type { PlantLocation } from "../types.ts";
-import { HOSE_COIL, type PixelSprite, WATERING_CAN } from "./location-sprites.ts";
+import { HOSE_COIL, WATERING_CAN } from "./location-sprites.ts";
+import { PixelIcon, type PixelSprite } from "./PixelIcon.tsx";
 
 const button = cva(
-  "absolute top-[30px] left-[34px] z-[11] w-8 h-8 p-0 bg-transparent border-none cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+  "absolute top-[18px] left-7 z-[3] p-1.5 bg-transparent border-none cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0",
 );
-const sprite = cva("block w-8 h-8");
 
 const VIEWS = {
   indoor: { sprite: WATERING_CAN, label: "House plants, switch to the garden", next: "outdoor" },
   outdoor: { sprite: HOSE_COIL, label: "Garden, switch to house plants", next: "indoor" },
 } as const satisfies Record<PlantLocation, { sprite: PixelSprite; label: string; next: PlantLocation }>;
-
-function toRuns({ palette, rows }: PixelSprite) {
-  const runs: { x: number; y: number; w: number; fill: string }[] = [];
-  rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const key = row[x]!;
-      let w = 1;
-      while (row[x + w] === key) w++;
-      const fill = palette[key];
-      if (fill) runs.push({ x, y, w, fill });
-      x += w;
-    }
-  });
-  return runs;
-}
-
-const RUNS = new Map<PixelSprite, ReturnType<typeof toRuns>>(
-  [WATERING_CAN, HOSE_COIL].map((s) => [s, toRuns(s)]),
-);
-
-function PixelIcon({ sprite: s }: { sprite: PixelSprite }) {
-  const size = s.rows.length;
-  return (
-    <svg
-      viewBox={`0 0 ${size} ${size}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      focusable="false"
-      className={sprite()}
-    >
-      {RUNS.get(s)!.map(({ x, y, w, fill }) => (
-        <rect key={`${x},${y}`} x={x} y={y} width={w} height={1} fill={fill} />
-      ))}
-    </svg>
-  );
-}
 
 interface LocationToggleProps {
   value: PlantLocation;

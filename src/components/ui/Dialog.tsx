@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { type ClassValue, clsx } from "clsx";
 import * as React from "react";
 import { twMerge } from "tailwind-merge";
+import { frames } from "../../styles/notebook.ts";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -17,11 +18,12 @@ export const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 bg-black/50 z-50" />
+    <DialogPrimitive.Overlay className="fixed inset-0 bg-[rgba(45,33,13,0.3)] z-50" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg p-6 shadow-lg z-50 max-w-[450px] w-[90vw]",
+        frames.paper,
+        "fixed inset-0 m-auto h-fit box-border p-6 shadow-[3px_3px_0_rgba(45,33,13,0.2)] z-50 max-w-[450px] w-[round(down,90vw,2px)] focus:outline-none",
         className,
       )}
       {...props}

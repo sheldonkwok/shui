@@ -77,3 +77,23 @@ describe("ButtonContainer failed requests", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 });
+
+describe("ButtonContainer delay stepper", () => {
+  it("delays by the chosen number of days and stops at the 1 and 7 day limits", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
+    const onOpenChange = renderContainer();
+    const more = screen.getByRole("button", { name: "More days" });
+    const fewer = screen.getByRole("button", { name: "Fewer days" });
+
+    for (let i = 0; i < 2; i++) fireEvent.click(fewer);
+    expect(fewer).toBeDisabled();
+    for (let i = 0; i < 6; i++) fireEvent.click(more);
+    expect(more).toBeDisabled();
+    fireEvent.click(fewer);
+    fireEvent.click(screen.getByRole("button", { name: "Delay watering" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse(init.body)).toEqual({ numDays: 6 });
+  });
+});

@@ -4,31 +4,44 @@ import { cva } from "class-variance-authority";
 import { useState } from "react";
 import { apiClient } from "../api/client.ts";
 import { monthName } from "../garden-utils.ts";
-import { notebook } from "../styles/notebook.ts";
+import { frames, notebook, press } from "../styles/notebook.ts";
 import { cls } from "../styles/palette.ts";
 import type { PlantWithStats } from "../types.ts";
+import { DOWN } from "./icon-sprites.ts";
+import { PixelIcon } from "./PixelIcon.tsx";
 
-const form = cva([notebook.ruled, "flex flex-col pl-[51px] pr-[18px] pb-2"]);
-const formRow = cva("flex h-[46px] items-center gap-2");
+const form = cva([notebook.ruled, "flex flex-col gap-2 pl-[22px] py-2.5"]);
+const formRow = cva("flex items-center gap-2");
 const textInput = cva([
-  cls.textPrimaryGreenDark,
   cls.borderBPrimaryGreen,
+  cls.placeholderPencil,
   notebook.ink,
-  "flex-1 min-w-0 bg-transparent border-0 border-b-2 outline-none text-lg py-0.5 px-0.5",
+  "flex-1 min-w-0 rounded-none bg-transparent border-0 border-b-2 border-solid outline-none py-1.5 px-0",
 ]);
+const selectWrap = cva([frames.cream, "relative min-w-0 inline-flex items-center"]);
 const select = cva([
-  cls.borderInput,
-  cls.textPrimaryGreen,
-  "h-8 rounded-md border bg-transparent px-1.5 text-[13px]",
+  notebook.ink,
+  "h-9 min-w-0 max-w-full appearance-none border-none bg-transparent pl-2.5 pr-9 truncate cursor-pointer",
 ]);
+const selectArrow = cva("absolute right-2.5 pointer-events-none");
 const addButton = cva([
-  cls.bgPrimaryGreen,
-  cls.hoverBgPrimaryGreenDark,
-  "ml-auto h-8 px-3 rounded-md border-none text-white text-[13px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+  notebook.body,
+  frames.green,
+  press,
+  "ml-auto h-[38px] px-3.5 shrink-0 bg-transparent text-white",
 ]);
-const separator = cva([notebook.pencil, "pr-0.5 text-lg truncate"]);
+const separator = cva([notebook.pencil]);
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+function PixelSelect(props: React.ComponentProps<"select">) {
+  return (
+    <span className={selectWrap()}>
+      <select className={select()} {...props} />
+      <PixelIcon sprite={DOWN} scale={2} className={selectArrow()} />
+    </span>
+  );
+}
 
 interface MonthSelectProps {
   value: number;
@@ -38,18 +51,13 @@ interface MonthSelectProps {
 
 function MonthSelect({ value, onChange, label }: MonthSelectProps) {
   return (
-    <select
-      className={select()}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      aria-label={label}
-    >
+    <PixelSelect value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label}>
       {MONTHS.map((m) => (
         <option key={m} value={m}>
           {monthName(m)}
         </option>
       ))}
-    </select>
+    </PixelSelect>
   );
 }
 
@@ -109,8 +117,7 @@ export function ChoreForm({ open, plants, pending, send, onAdded }: ChoreFormPro
         <MonthSelect value={endMonth} onChange={setEndMonth} label="To month" />
       </div>
       <div className={formRow()}>
-        <select
-          className={select()}
+        <PixelSelect
           value={plantId ?? ""}
           onChange={(e) => setPlantId(e.target.value ? Number(e.target.value) : null)}
           aria-label="Chore plant"
@@ -121,7 +128,7 @@ export function ChoreForm({ open, plants, pending, send, onAdded }: ChoreFormPro
               {p.name}
             </option>
           ))}
-        </select>
+        </PixelSelect>
         <button type="button" className={addButton()} onClick={handleAdd} disabled={pending || !title.trim()}>
           Add
         </button>
