@@ -17,8 +17,4 @@ export const cls = {
   bgRule: "bg-[#ebe2d1]",
   borderPencil: "border-[#d3c4a5]",
   hoverBgCream: "hover:bg-[#fbf1dd]",
-
-  borderGauge: "border-[#7f9cc0]",
-  bgGauge: "bg-[#f3f6f8]",
-  bgWaterBlue: "bg-[#7d9dca]",
 };

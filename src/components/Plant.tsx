@@ -21,7 +21,7 @@ const bandBreak = cva([
 ]);
 const rowButton = cva([
   notebook.ruled,
-  "w-full p-0 bg-transparent flex items-center gap-3.5 text-left cursor-pointer select-none [-webkit-tap-highlight-color:transparent]",
+  "w-full p-0 bg-transparent flex items-center gap-2.5 text-left cursor-pointer select-none [-webkit-tap-highlight-color:transparent]",
 ]);
 const indoorRow = cva("h-[52px]");
 const outdoorRow = cva("pl-[22px]", {
