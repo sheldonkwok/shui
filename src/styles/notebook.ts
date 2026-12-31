@@ -20,6 +20,7 @@ export const frames = {
   cream: `${frame} [border-image:url(/pixel/frame-cream.png)_10_fill/10px_stretch]`,
   blue: `${frame} [border-image:url(/pixel/frame-blue.png)_10_fill/10px_stretch]`,
   green: `${frame} [border-image:url(/pixel/frame-green.png)_10_fill/10px_stretch]`,
+  note: `${frame} [border-image:url(/pixel/frame-note.png)_8_14_14_4_fill/8px_14px_14px_4px_stretch]`,
   onTan: "data-[state=on]:[border-image:url(/pixel/frame-tan.png)_10_fill/10px_stretch]",
   onSlate: "data-[state=on]:[border-image:url(/pixel/frame-slate.png)_10_fill/10px_stretch]",
 };

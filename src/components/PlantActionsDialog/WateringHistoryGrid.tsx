@@ -2,7 +2,7 @@
 
 import { cva } from "class-variance-authority";
 import { useMemo } from "react";
-import { cls, colors } from "../../styles/palette.ts";
+import { frames } from "../../styles/notebook.ts";
 import type { WateringEntry } from "../../types.ts";
 import { formatWateringDay } from "../../utils.ts";
 
@@ -10,17 +10,32 @@ const WEEKS = 6;
 const DAYS_PER_WEEK = 7;
 const DAY_MS = 1000 * 60 * 60 * 24;
 
-const grid = cva("flex min-w-fit box-border flex-col gap-[3px]");
-const weekRow = cva("flex flex-row items-center gap-[3px]");
-const dayCell = cva("w-2.5 h-2.5 min-[480px]:w-3 min-[480px]:h-3 p-0 box-border border-solid", {
-  variants: {
-    watered: {
-      true: "border-2 cursor-pointer hover:brightness-90",
-      false: [cls.borderPencil, "border"],
+const note = cva([
+  frames.note,
+  "flex box-border flex-col size-[94px] pt-2.5 pl-[3px] min-[480px]:size-[122px] min-[480px]:gap-px min-[480px]:pt-[15px] min-[480px]:pl-[7px]",
+]);
+const weekRow = cva("flex flex-row items-center min-[480px]:gap-px");
+const dayCell = cva(
+  [
+    "size-3 min-[480px]:size-3.5 p-0 border-none bg-transparent bg-no-repeat [image-rendering:pixelated]",
+    "bg-[url(/pixel/day-squares-small.png)] min-[480px]:bg-[url(/pixel/day-squares-large.png)]",
+  ],
+  {
+    variants: {
+      day: {
+        empty: "[background-position-y:0%]",
+        watered: "[background-position-y:50%] cursor-pointer hover:brightness-90",
+        fertilized: "[background-position-y:100%] cursor-pointer hover:brightness-90",
+      },
     },
   },
-  defaultVariants: { watered: false },
-});
+);
+const DRAWINGS = 6;
+
+function pickDrawing(week: number, day: number) {
+  const drawing = (week * 3 + Math.floor(week / 2) * 5 + day * 2 + Math.floor(day / 2)) % DRAWINGS;
+  return { backgroundPositionX: `${(drawing * 100) / (DRAWINGS - 1)}%` };
+}
 
 function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -51,7 +66,7 @@ export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHis
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled grid of day buttons, not a form fieldset
-    <div className={grid()} role="group" aria-label="Watering history, past 6 weeks">
+    <div className={note()} role="group" aria-label="Watering history, past 6 weeks">
       {Array.from({ length: WEEKS }, (_, week) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: fixed-size calendar grid, position is the identity
         <div key={week} className={weekRow()}>
@@ -62,7 +77,9 @@ export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHis
             const dayWaterings = byDaysAgo.get(daysAgo);
 
             if (!dayWaterings) {
-              return <div key={daysAgo} className={dayCell()} />;
+              return (
+                <div key={daysAgo} className={dayCell({ day: "empty" })} style={pickDrawing(week, day)} />
+              );
             }
 
             const latest = dayWaterings[dayWaterings.length - 1]!;
@@ -72,12 +89,8 @@ export function WateringHistoryGrid({ waterings, onSelectWatering }: WateringHis
               <button
                 key={daysAgo}
                 type="button"
-                className={dayCell({ watered: true })}
-                style={
-                  fertilized
-                    ? { background: colors.fertilized, borderColor: colors.fertilizedEdge }
-                    : { background: colors.waterBlue, borderColor: colors.waterBlueEdge }
-                }
+                className={dayCell({ day: fertilized ? "fertilized" : "watered" })}
+                style={pickDrawing(week, day)}
                 onClick={() => onSelectWatering(latest.id)}
                 aria-label={`Edit watering on ${formatWateringDay(new Date(latest.wateringTime))}`}
               />

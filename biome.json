@@ -6,7 +6,16 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!!src/pages.gen.ts", "!**/*.md", "!**/*.yml", "!**/*.yaml"],
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!pglite*",
+      "!!test-results",
+      "!!src/pages.gen.ts",
+      "!**/*.md",
+      "!**/*.yml",
+      "!**/*.yaml"
+    ],
     "ignoreUnknown": true
   },
   "formatter": {
