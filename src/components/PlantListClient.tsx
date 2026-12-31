@@ -14,7 +14,6 @@ import { IrrigationRow } from "./IrrigationRow.tsx";
 import { JournalHeading } from "./JournalHeading.tsx";
 import { LocationToggle } from "./LocationToggle.tsx";
 import { MonsteraPixel } from "./MonsteraPixel.tsx";
-import { PencilLine } from "./PencilLine.tsx";
 import { Plant } from "./Plant.tsx";
 import { SpiralBinding } from "./SpiralBinding.tsx";
 
@@ -28,23 +27,20 @@ const sproutButton = cva([
 ]);
 const panelCard = cva([cls.bgPageBackground, notebook.pageStack, "relative rounded-[3px_14px_14px_3px]"]);
 const dirtBed = cva([cls.bgToggleActive, "h-2.5 rounded-[3px_14px_0_0]"]);
-const paper = cva([notebook.dotGrid, "pt-3 pb-[46px] rounded-[0_0_14px_3px]"]);
-const draftRow = cva("flex items-center h-[46px] pl-[51px] pr-[86px]");
-const draftField = cva("flex-1 min-w-0 flex flex-col");
+const paper = cva("pt-3 pb-[46px] rounded-[0_0_14px_3px]");
+const draftRow = cva([notebook.ruledActive, "flex items-center h-[46px] pl-[51px] pr-[86px]"]);
 const draftInput = cva([
   notebook.ink,
-  "w-full bg-transparent border-0 outline-none text-xl leading-[1.2] pt-1 px-px",
+  "flex-1 min-w-0 bg-transparent border-0 outline-none text-xl leading-[1.2] pt-1 px-px",
   cls.placeholderPencilGrey,
 ]);
 const addError = cva("pl-[51px] pr-3 pt-1 text-[11px] leading-tight text-red-700");
 const list = cva("list-none p-0 m-0");
-const emptyPage = cva("relative h-[150px]");
+const emptyPage = cva(
+  "relative min-h-[138px] pl-[51px] pr-[110px] before:content-[''] before:absolute before:inset-y-0 before:left-[30px] before:right-5 before:pointer-events-none before:bg-[linear-gradient(transparent_45px,#e9dfcd_45px)] before:[background-size:100%_46px]",
+);
 const emptyArrow = cva("absolute right-[30px] top-0");
-const noPlants = cva([
-  notebook.ink,
-  cls.textMuted,
-  "absolute left-11 right-24 top-16 m-0 text-xl leading-[1.3]",
-]);
+const noPlants = cva([notebook.ink, cls.textMuted, "m-0 text-xl leading-[46px]"]);
 
 const DIRT_STYLE: React.CSSProperties = {
   backgroundImage: [
@@ -174,34 +170,31 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
           <div className={paper()}>
             {adding && (
               <div className={draftRow()}>
-                <div className={draftField()}>
-                  <input
-                    ref={inputRef}
-                    value={draft}
-                    onChange={(e) => {
-                      setDraft(e.target.value);
+                <input
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    setAddFailed(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      commit();
+                    }
+                    if (e.key === "Escape") {
+                      setAdding(false);
+                      setDraft("");
                       setAddFailed(false);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        commit();
-                      }
-                      if (e.key === "Escape") {
-                        setAdding(false);
-                        setDraft("");
-                        setAddFailed(false);
-                      }
-                    }}
-                    onBlur={() => {
-                      if (!draft.trim()) setAdding(false);
-                    }}
-                    placeholder={location === "indoor" ? "Add a new plant" : "Add an outdoor plant"}
-                    disabled={pending}
-                    className={draftInput()}
-                  />
-                  <PencilLine color={colors.primaryGreen} />
-                </div>
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!draft.trim()) setAdding(false);
+                  }}
+                  placeholder={location === "indoor" ? "Add a new plant" : "Add an outdoor plant"}
+                  disabled={pending}
+                  className={draftInput()}
+                />
               </div>
             )}
             {addFailed && (

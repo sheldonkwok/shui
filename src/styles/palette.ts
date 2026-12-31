@@ -24,7 +24,6 @@ export const colors = {
   borderList: "#e9ecef",
   backgroundHover: "#f0f0f0",
 
-  journalDot: "#d9ccb7",
   pencilLine: "#d3c5ae",
   pencilGrey: "#8a8f94",
   gaugeOutline: "#8ea6c2",

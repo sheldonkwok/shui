@@ -12,7 +12,7 @@ import { formatCalendarDaysAgo } from "../utils.ts";
 import { getExpectedDayRatio } from "../water-utils.ts";
 import { ThirstGauge } from "./ThirstGauge.tsx";
 
-const row = cva("flex items-center gap-3.5 h-[46px] pl-[30px] pr-[18px]");
+const row = cva([notebook.ruled, "flex items-center gap-3.5 h-[46px] pl-[30px] pr-[18px]"]);
 const label = cva([notebook.ink, "flex-1 min-w-0 pt-1 text-xl leading-[1.1] truncate"]);
 const lastRun = cva([notebook.pencil, "text-xl"]);
 const runButton = cva([

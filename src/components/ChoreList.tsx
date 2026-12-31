@@ -18,20 +18,25 @@ const iconButton = cva([
   "w-7 h-7 flex items-center justify-center rounded border-none bg-transparent cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
 ]);
 const list = cva("list-none p-0 m-0");
-const choreRow = cva("flex items-center gap-2.5 min-h-[44px] pl-[26px] pr-[14px]", {
+const choreRow = cva([notebook.ruled, "flex items-center gap-2.5 h-14 pl-[26px] pr-[14px]"], {
   variants: {
-    status: { due: "", done: "", upcoming: "opacity-50" },
+    status: { due: "", done: "", upcoming: "[&>*]:opacity-50" },
   },
 });
-const choreText = cva("flex-1 min-w-0 flex flex-col");
+const choreText = cva("flex-1 min-w-0 pt-1.5 flex flex-col");
 const tickBox = cva(
   "w-7 h-7 p-1 flex items-center justify-center rounded border-none bg-transparent cursor-pointer shrink-0 disabled:cursor-not-allowed",
 );
 const choreTitle = cva([notebook.ink, "text-lg leading-[1.15] truncate"], {
   variants: { done: { true: "line-through opacity-60", false: "" } },
 });
-const choreMeta = cva([notebook.pencil, "text-lg truncate"]);
-const empty = cva([notebook.ink, cls.textMuted, "pl-[51px] text-lg"]);
+const choreMeta = cva([notebook.pencil, "-mt-0.5 pb-1 pr-0.5 text-lg truncate"]);
+const empty = cva([
+  notebook.ruled,
+  notebook.ink,
+  cls.textMuted,
+  "m-0 flex h-[46px] items-center pl-[51px] text-lg",
+]);
 const errorText = cva("pl-[51px] text-[11px] leading-tight text-red-700");
 
 function TickBox({ checked }: { checked: boolean }) {
