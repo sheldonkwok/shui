@@ -5,10 +5,11 @@ import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
-import { formatMonthRange, monthName } from "../garden-utils.ts";
+import { formatMonthRange } from "../garden-utils.ts";
 import { notebook } from "../styles/notebook.ts";
 import { cls, colors } from "../styles/palette.ts";
 import type { ChoreWithStatus, PlantWithStats } from "../types.ts";
+import { ChoreForm } from "./ChoreForm.tsx";
 import { JournalHeading } from "./JournalHeading.tsx";
 
 const iconButton = cva([
@@ -31,27 +32,7 @@ const choreTitle = cva([notebook.ink, "text-lg leading-[1.15] truncate"], {
 });
 const choreMeta = cva([notebook.pencil, "text-lg truncate"]);
 const empty = cva([notebook.ink, cls.textMuted, "pl-[51px] text-lg"]);
-const form = cva("flex flex-col gap-2 pl-[51px] pr-[18px] pb-2");
-const formRow = cva("flex items-center gap-2");
-const textInput = cva([
-  cls.textPrimaryGreenDark,
-  cls.borderBPrimaryGreen,
-  notebook.ink,
-  "flex-1 min-w-0 bg-transparent border-0 border-b-2 outline-none text-lg py-0.5 px-0.5",
-]);
-const select = cva([
-  cls.borderInput,
-  cls.textPrimaryGreen,
-  "h-8 rounded-md border bg-transparent px-1.5 text-[13px]",
-]);
-const addButton = cva([
-  cls.bgPrimaryGreen,
-  cls.hoverBgPrimaryGreenDark,
-  "ml-auto h-8 px-3 rounded-md border-none text-white text-[13px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-]);
 const errorText = cva("pl-[51px] text-[11px] leading-tight text-red-700");
-
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 function TickBox({ checked }: { checked: boolean }) {
   return (
@@ -75,20 +56,50 @@ function TickBox({ checked }: { checked: boolean }) {
   );
 }
 
-interface ChoreListProps {
-  chores: ChoreWithStatus[];
-  plants: PlantWithStats[];
+interface ChoreRowProps {
+  chore: ChoreWithStatus;
   loggedIn: boolean;
+  pending: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
 }
 
-export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
+function ChoreRow({ chore, loggedIn, pending, onToggle, onRemove }: ChoreRowProps) {
+  const done = chore.status === "done";
+  return (
+    <li className={choreRow({ status: chore.status })}>
+      <button
+        type="button"
+        className={tickBox()}
+        onClick={onToggle}
+        disabled={!loggedIn || pending || chore.status === "upcoming"}
+        aria-label={done ? `Mark ${chore.title} not done` : `Mark ${chore.title} done`}
+      >
+        <TickBox checked={done} />
+      </button>
+      <div className={choreText()}>
+        <span className={choreTitle({ done })}>{chore.title}</span>
+        <span className={choreMeta()}>
+          {[chore.plantName, formatMonthRange(chore.startMonth, chore.endMonth)].filter(Boolean).join(" · ")}
+        </span>
+      </div>
+      {loggedIn && (
+        <button
+          type="button"
+          className={iconButton()}
+          onClick={onRemove}
+          disabled={pending}
+          aria-label={`Delete ${chore.title}`}
+        >
+          <X size={14} />
+        </button>
+      )}
+    </li>
+  );
+}
+
+function useChoreRequest() {
   const router = useRouter();
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
-  const thisMonth = new Date().getMonth() + 1;
-  const [startMonth, setStartMonth] = useState(thisMonth);
-  const [endMonth, setEndMonth] = useState(thisMonth);
-  const [plantId, setPlantId] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,18 +122,18 @@ export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
     }
   };
 
-  const handleAdd = async () => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    const ok = await send(
-      () => apiClient.api.garden.chores.$post({ json: { title: trimmed, startMonth, endMonth, plantId } }),
-      "Couldn't add chore",
-    );
-    if (ok) {
-      setTitle("");
-      setAdding(false);
-    }
-  };
+  return { send, pending, error };
+}
+
+interface ChoreListProps {
+  chores: ChoreWithStatus[];
+  plants: PlantWithStats[];
+  loggedIn: boolean;
+}
+
+export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
+  const [adding, setAdding] = useState(false);
+  const { send, pending, error } = useChoreRequest();
 
   const toggleDone = (chore: ChoreWithStatus) => {
     const param = { id: String(chore.id) };
@@ -161,112 +172,25 @@ export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
         Chores
       </JournalHeading>
 
-      {adding && (
-        <div className={form()}>
-          <input
-            className={textInput()}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handleAdd();
-              }
-            }}
-            placeholder="New chore, e.g. Prune roses"
-            aria-label="Chore"
-            disabled={pending}
-            // biome-ignore lint/a11y/noAutofocus: the form only opens when the user asks for it
-            autoFocus
-          />
-          <div className={formRow()}>
-            <select
-              className={select()}
-              value={startMonth}
-              onChange={(e) => setStartMonth(Number(e.target.value))}
-              aria-label="From month"
-            >
-              {MONTHS.map((m) => (
-                <option key={m} value={m}>
-                  {monthName(m)}
-                </option>
-              ))}
-            </select>
-            <span className={choreMeta()}>to</span>
-            <select
-              className={select()}
-              value={endMonth}
-              onChange={(e) => setEndMonth(Number(e.target.value))}
-              aria-label="To month"
-            >
-              {MONTHS.map((m) => (
-                <option key={m} value={m}>
-                  {monthName(m)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={formRow()}>
-            <select
-              className={select()}
-              value={plantId ?? ""}
-              onChange={(e) => setPlantId(e.target.value ? Number(e.target.value) : null)}
-              aria-label="Chore plant"
-            >
-              <option value="">Whole garden</option>
-              {plants.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className={addButton()}
-              onClick={handleAdd}
-              disabled={pending || !title.trim()}
-            >
-              Add
-            </button>
-          </div>
-        </div>
-      )}
+      <ChoreForm
+        open={adding}
+        plants={plants}
+        pending={pending}
+        send={send}
+        onAdded={() => setAdding(false)}
+      />
 
       {chores.length > 0 ? (
         <ul className={list()}>
           {chores.map((chore) => (
-            <li key={chore.id} className={choreRow({ status: chore.status })}>
-              <button
-                type="button"
-                className={tickBox()}
-                onClick={() => toggleDone(chore)}
-                disabled={!loggedIn || pending || chore.status === "upcoming"}
-                aria-label={
-                  chore.status === "done" ? `Mark ${chore.title} not done` : `Mark ${chore.title} done`
-                }
-              >
-                <TickBox checked={chore.status === "done"} />
-              </button>
-              <div className={choreText()}>
-                <span className={choreTitle({ done: chore.status === "done" })}>{chore.title}</span>
-                <span className={choreMeta()}>
-                  {[chore.plantName, formatMonthRange(chore.startMonth, chore.endMonth)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </div>
-              {loggedIn && (
-                <button
-                  type="button"
-                  className={iconButton()}
-                  onClick={() => remove(chore)}
-                  disabled={pending}
-                  aria-label={`Delete ${chore.title}`}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </li>
+            <ChoreRow
+              key={chore.id}
+              chore={chore}
+              loggedIn={loggedIn}
+              pending={pending}
+              onToggle={() => toggleDone(chore)}
+              onRemove={() => remove(chore)}
+            />
           ))}
         </ul>
       ) : (

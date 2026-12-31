@@ -73,74 +73,129 @@ function seg(p: Point, a: Point, b: Point) {
   return { d: Math.hypot(dx, dy), t, cross: vx * (p.y - a.y) - vy * (p.x - a.x) };
 }
 
-export function buildScene(N: number, seed: number, refBias: boolean): Grid {
-  const D = Math.PI / 180,
-    rand = rng(seed * 9973 + 1),
-    noise = makeNoise(rand);
-  const LS = 0.68,
-    LC = { x: 0.5, y: 0.35 },
-    ROT = 166 * D;
-  const cr = Math.cos(ROT),
-    sr = Math.sin(ROT),
-    NL = N * LS;
-  const toLeaf = (p: Point) => {
-    const dx = (p.x - LC.x) / LS,
-      dy = (p.y - LC.y) / LS;
-    return { x: 0.5 + cr * dx + sr * dy, y: 0.5 - sr * dx + cr * dy };
-  };
-  const toScene = (l: Point) => {
-    const dx = l.x - 0.5,
-      dy = l.y - 0.5;
-    return { x: LC.x + LS * (cr * dx - sr * dy), y: LC.y + LS * (sr * dx + cr * dy) };
-  };
-  const C = { x: 0.5, y: 0.49 };
-  const ad = (a: number, b: number) => {
-    let d = a - b;
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
-    return d;
-  };
-  const R = (th: number) => {
-    let r = 0.455,
-      d = ad(th, -90 * D);
-    r -= 0.22 * Math.exp(-((d / 0.2) ** 2));
-    d = ad(th, 96 * D);
-    r += 0.035 * Math.exp(-((d / 0.12) ** 2));
-    return r + 0.006 * Math.sin(th * 11 + 1);
-  };
-  const A = { x: 0.505, y: 0.27 },
-    Q = { x: 0.49, y: 0.62 },
-    Tt = 96 * D;
-  const T = { x: C.x + R(Tt) * 0.97 * Math.cos(Tt), y: C.y + R(Tt) * 0.97 * Math.sin(Tt) };
-  const M = (t: number) => ({
-    x: (1 - t) * (1 - t) * A.x + 2 * (1 - t) * t * Q.x + t * t * T.x,
-    y: (1 - t) * (1 - t) * A.y + 2 * (1 - t) * t * Q.y + t * t * T.y,
-  });
-  const midAtY = (y: number) => M(Math.max(0.03, Math.min(0.9, (y - A.y) / (T.y - A.y))));
-  const edge = (a: number, k: number) => ({
-    x: C.x + R(a) * k * Math.cos(a),
-    y: C.y + R(a) * k * Math.sin(a),
-  });
+const D = Math.PI / 180;
+const LEAF_SCALE = 0.68;
+const LEAF_AT = { x: 0.5, y: 0.35 };
+const ROTATION = 166 * D;
+const LEAF_CENTER = { x: 0.5, y: 0.49 };
+const PETIOLE = { x: 0.505, y: 0.27 };
+const MIDRIB_BEND = { x: 0.49, y: 0.62 };
+const TIP_ANGLE = 96 * D;
+const RIGHT_VEINS = [-66, -44, -21, 2, 25, 48, 71];
+const LEFT_VEINS = [121, 143, 165, 187, 209, 231, 250];
+const RIM_TOP = 0.78;
+const RIM_BOTTOM = 0.83;
+const POT_BOTTOM = 0.97;
+const RIM_HALF_WIDTH = 0.17;
+const BODY_TOP_HALF_WIDTH = 0.15;
+const BODY_BOTTOM_HALF_WIDTH = 0.112;
+const SOIL = { x: 0.5, y: RIM_TOP, rx: 0.155, ry: 0.024 };
 
-  const right = [-66, -44, -21, 2, 25, 48, 71],
-    left = [121, 143, 165, 187, 209, 231, 250];
-  const veins = right.concat(left).map((a) => {
-    const E = edge(a * D, 0.98);
-    return { O: midAtY(E.y + 0.13), E };
-  });
-  const sa: number[] = [];
-  for (let i = 0; i < right.length; i++)
-    sa.push((right[i]! + (i + 1 < right.length ? right[i + 1]! : 96)) / 2);
-  for (let i = 0; i < left.length; i++) sa.push(((i === 0 ? 96 : left[i - 1]!) + left[i]!) / 2);
+function toLeaf(p: Point): Point {
+  const dx = (p.x - LEAF_AT.x) / LEAF_SCALE,
+    dy = (p.y - LEAF_AT.y) / LEAF_SCALE;
+  const cr = Math.cos(ROTATION),
+    sr = Math.sin(ROTATION);
+  return { x: 0.5 + cr * dx + sr * dy, y: 0.5 - sr * dx + cr * dy };
+}
 
-  const hw0 = Math.max(0.022, 0.6 / NL),
-    hw1 = Math.max(0.013, 0.5 / NL);
-  const slits: { S: Point; P: Point }[] = [];
-  const holes: { x: number; y: number; ux: number; uy: number; a: number; b: number }[] = [];
-  sa.forEach((s) => {
-    const a = s * D,
-      S = edge(a, 1.06),
-      O = midAtY(S.y + 0.13);
+function toScene(l: Point): Point {
+  const dx = l.x - 0.5,
+    dy = l.y - 0.5;
+  const cr = Math.cos(ROTATION),
+    sr = Math.sin(ROTATION);
+  return { x: LEAF_AT.x + LEAF_SCALE * (cr * dx - sr * dy), y: LEAF_AT.y + LEAF_SCALE * (sr * dx + cr * dy) };
+}
+
+function angleDiff(a: number, b: number) {
+  let d = a - b;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+function bladeRadius(th: number) {
+  let r = 0.455,
+    d = angleDiff(th, -90 * D);
+  r -= 0.22 * Math.exp(-((d / 0.2) ** 2));
+  d = angleDiff(th, TIP_ANGLE);
+  r += 0.035 * Math.exp(-((d / 0.12) ** 2));
+  return r + 0.006 * Math.sin(th * 11 + 1);
+}
+
+function bladeEdge(a: number, k: number): Point {
+  return {
+    x: LEAF_CENTER.x + bladeRadius(a) * k * Math.cos(a),
+    y: LEAF_CENTER.y + bladeRadius(a) * k * Math.sin(a),
+  };
+}
+
+function quadratic(a: Point, q: Point, b: Point, t: number): Point {
+  return {
+    x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * q.x + t * t * b.x,
+    y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * q.y + t * t * b.y,
+  };
+}
+
+function polyline(a: Point, q: Point, b: Point, segments: number) {
+  const points: Point[] = [];
+  for (let i = 0; i <= segments; i++) points.push(quadratic(a, q, b, i / segments));
+  return points;
+}
+
+function nearest(p: Point, points: Point[]) {
+  const segments = points.length - 1;
+  let d = 1e9,
+    t = 0,
+    cross = 0;
+  for (let k = 0; k < segments; k++) {
+    const q = seg(p, points[k]!, points[k + 1]!);
+    if (q.d < d) {
+      d = q.d;
+      t = (k + q.t) / segments;
+      cross = q.cross;
+    }
+  }
+  return { d, t, cross };
+}
+
+const midribTip = () => bladeEdge(TIP_ANGLE, 0.97);
+const midribPoint = (t: number) => quadratic(PETIOLE, MIDRIB_BEND, midribTip(), t);
+
+function midribAtY(y: number) {
+  const t = (y - PETIOLE.y) / (midribTip().y - PETIOLE.y);
+  return midribPoint(Math.max(0.03, Math.min(0.9, t)));
+}
+
+function makeVeins() {
+  return RIGHT_VEINS.concat(LEFT_VEINS).map((a) => {
+    const E = bladeEdge(a * D, 0.98);
+    return { O: midribAtY(E.y + 0.13), E };
+  });
+}
+
+function splitAngles() {
+  const angles: number[] = [];
+  for (let i = 0; i < RIGHT_VEINS.length; i++) {
+    const next = i + 1 < RIGHT_VEINS.length ? RIGHT_VEINS[i + 1]! : 96;
+    angles.push((RIGHT_VEINS[i]! + next) / 2);
+  }
+  for (let i = 0; i < LEFT_VEINS.length; i++) {
+    const prev = i === 0 ? 96 : LEFT_VEINS[i - 1]!;
+    angles.push((prev + LEFT_VEINS[i]!) / 2);
+  }
+  return angles;
+}
+
+type Slit = { S: Point; P: Point };
+type Hole = { x: number; y: number; ux: number; uy: number; a: number; b: number };
+
+function makeCuts(rand: () => number, NL: number) {
+  const slits: Slit[] = [];
+  const holes: Hole[] = [];
+  for (const s of splitAngles()) {
+    const S = bladeEdge(s * D, 1.06),
+      O = midribAtY(S.y + 0.13);
     let f = 0.55 + 0.12 * rand();
     if (s > 75 && s < 115) f *= 0.8;
     slits.push({ S, P: { x: S.x + f * (O.x - S.x), y: S.y + f * (O.y - S.y) } });
@@ -156,198 +211,197 @@ export function buildScene(N: number, seed: number, refBias: boolean): Grid {
         b: Math.max(0.012, 0.55 / NL),
       });
     }
-  });
+  }
+  return { slits, holes };
+}
 
-  const mid: Point[] = [];
-  for (let i = 0; i <= 40; i++) mid.push(M(i / 40));
+function makeScene(N: number, seed: number, refBias: boolean) {
+  const rand = rng(seed * 9973 + 1),
+    noise = makeNoise(rand),
+    NL = N * LEAF_SCALE;
+  const { slits, holes } = makeCuts(rand, NL);
   const b1 = refBias ? 2.0 : rand() * 2 * Math.PI - Math.PI;
   const b2 = refBias ? -1.4 : rand() * 2 * Math.PI - Math.PI;
-
-  const rimTop = 0.78,
-    rimBot = 0.83,
-    potBot = 0.97;
-  const rimHW = 0.17,
-    bodyTopHW = 0.15,
-    bodyBotHW = 0.112;
-  const soilC = { x: 0.5, y: rimTop },
-    soilRX = 0.155,
-    soilRY = 0.024;
-  const stemA = { x: 0.5, y: rimTop - 0.005 };
+  const stemA = { x: 0.5, y: RIM_TOP - 0.005 };
   const stemB = toScene({ x: 0.505, y: 0.33 });
   const stemQ = { x: 0.47, y: (stemA.y + stemB.y) / 2 + 0.03 };
-  const stemPts: Point[] = [];
-  for (let i = 0; i <= 30; i++) {
-    const t = i / 30;
-    stemPts.push({
-      x: (1 - t) * (1 - t) * stemA.x + 2 * (1 - t) * t * stemQ.x + t * t * stemB.x,
-      y: (1 - t) * (1 - t) * stemA.y + 2 * (1 - t) * t * stemQ.y + t * t * stemB.y,
-    });
-  }
-  const stemHW = Math.max(1.6 / N, 0.026);
+  return {
+    N,
+    seed,
+    NL,
+    noise,
+    slits,
+    holes,
+    veins: makeVeins(),
+    midrib: polyline(PETIOLE, MIDRIB_BEND, midribTip(), 40),
+    creamAngles: [b1, b2] as const,
+    stem: polyline(stemA, stemQ, stemB, 30),
+    stemHalfWidth: Math.max(1.6 / N, 0.026),
+  };
+}
 
-  const layer: Layer[][] = [],
+type Scene = ReturnType<typeof makeScene>;
+type Pixel = { x: number; y: number; sp: Point };
+type Paint = { layer: Layer; color: Color };
+
+function inBlade(scene: Scene, p: Point) {
+  const dx = p.x - LEAF_CENTER.x,
+    dy = p.y - LEAF_CENTER.y;
+  if (!(Math.hypot(dx, dy) <= bladeRadius(Math.atan2(dy, dx)))) return false;
+
+  const hw0 = Math.max(0.022, 0.6 / scene.NL),
+    hw1 = Math.max(0.013, 0.5 / scene.NL);
+  const inSlit = scene.slits.some((slit) => {
+    const q = seg(p, slit.S, slit.P);
+    return q.d < hw0 + (hw1 - hw0) * q.t;
+  });
+  if (inSlit) return false;
+
+  return !scene.holes.some((h) => {
+    const ox = p.x - h.x,
+      oy = p.y - h.y;
+    const u = ox * h.ux + oy * h.uy,
+      w = -ox * h.uy + oy * h.ux;
+    return (u / h.a) ** 2 + (w / h.b) ** 2 < 1;
+  });
+}
+
+function isVeined(scene: Scene, p: Point) {
+  const mid = nearest(p, scene.midrib);
+  if (mid.d < (0.95 - 0.4 * mid.t) / scene.NL) return true;
+  return scene.veins.some((vein) => {
+    const q = seg(p, vein.O, vein.E);
+    return q.d < 0.55 / scene.NL && q.t < 0.94;
+  });
+}
+
+function leafColor(scene: Scene, { x, y, sp }: Pixel, p: Point): Color {
+  const { noise, seed } = scene;
+  const [b1, b2] = scene.creamAngles;
+  const dx = p.x - LEAF_CENTER.x,
+    dy = p.y - LEAF_CENTER.y;
+  const ang = Math.atan2(dx, dy),
+    rn = Math.hypot(dx, dy) / bladeRadius(Math.atan2(dy, dx));
+  const n1 = noise(ang * 5.5 + 3, rn * 1.6),
+    n2 = noise(ang * 1.6 + 20, rn * 0.9 + 5);
+  const v =
+    0.5 * n1 +
+    0.5 * n2 +
+    0.3 * Math.exp(-((angleDiff(ang, b1) / 0.38) ** 2)) +
+    0.16 * Math.exp(-((angleDiff(ang, b2) / 0.3) ** 2)) * rn;
+  const thr = 0.64,
+    cream = v > thr;
+
+  if (isVeined(scene, p)) return cream ? "vcr" : "vein";
+  if (cream) {
+    if (hash(x, y, seed + 5) < 0.025) return "g2";
+    return v < thr + 0.035 ? "cr2" : "cr";
+  }
+  if (v > thr - 0.05 && (x + y) & 1) return "mint";
+  if (hash(x, y, seed) < 0.035 + 0.25 * Math.max(0, v - 0.45)) return "cr";
+  const tone = 0.55 * noise(p.x * 7 + 40, p.y * 7) + 0.45 * (1.2 - sp.y * 1.3 - sp.x * 0.6);
+  return tone > 0.62 ? "g2" : tone < 0.4 ? "g0" : "g1";
+}
+
+function paintLeaf(scene: Scene, pixel: Pixel): Paint | null {
+  const p = toLeaf(pixel.sp);
+  return inBlade(scene, p) ? { layer: "leaf", color: leafColor(scene, pixel, p) } : null;
+}
+
+function potShade(ux: number, isRim: boolean, odd: number): Color {
+  const light = isRim ? "potHi" : "potLt";
+  if (ux < -0.62) return light;
+  if (ux < -0.45) return odd ? light : "pot";
+  if (ux > 0.58) return "potDk";
+  if (ux > 0.4) return odd ? "potDk" : "pot";
+  return "pot";
+}
+
+function paintPot({ N }: Scene, { x, y, sp }: Pixel): Paint | null {
+  if (sp.y < RIM_TOP || sp.y > POT_BOTTOM) return null;
+  const isRim = sp.y < RIM_BOTTOM;
+  const hw = isRim
+    ? RIM_HALF_WIDTH
+    : BODY_TOP_HALF_WIDTH +
+      ((BODY_BOTTOM_HALF_WIDTH - BODY_TOP_HALF_WIDTH) * (sp.y - RIM_BOTTOM)) / (POT_BOTTOM - RIM_BOTTOM);
+  const ux = (sp.x - 0.5) / hw;
+  if (Math.abs(ux) > 1) return null;
+  if (!isRim && sp.y < RIM_BOTTOM + 1.2 / N) return { layer: "pot", color: "potDk" };
+  const shade = potShade(ux, isRim, (x + y) & 1);
+  const spotted = shade === "pot" && hash(x, y, 77) < 0.06;
+  return { layer: "pot", color: spotted ? "potSpot" : shade };
+}
+
+function paintStem(scene: Scene, { sp }: Pixel): Paint | null {
+  const q = nearest(sp, scene.stem);
+  if (!(q.d < scene.stemHalfWidth)) return null;
+  return { layer: "stem", color: q.cross > 0 ? "stemLt" : "stem" };
+}
+
+function paintSoil(_scene: Scene, { x, y, sp }: Pixel): Paint | null {
+  const ex = (sp.x - SOIL.x) / SOIL.rx,
+    ey = (sp.y - SOIL.y) / SOIL.ry;
+  if (!(sp.y < RIM_TOP && ex * ex + ey * ey <= 1)) return null;
+  return { layer: "soil", color: hash(x, y, 31) < 0.18 ? "soilLt" : "soil" };
+}
+
+function paintShadow(_scene: Scene, { sp }: Pixel): Paint | null {
+  const gx = (sp.x - 0.5) / 0.18,
+    gy = (sp.y - (POT_BOTTOM + 0.012)) / 0.02;
+  return gx * gx + gy * gy <= 1 ? { layer: "shadow", color: "shadow" } : null;
+}
+
+const PAINTERS = [paintLeaf, paintPot, paintStem, paintSoil, paintShadow];
+
+function paintPixel(scene: Scene, pixel: Pixel) {
+  for (const paint of PAINTERS) {
+    const result = paint(scene, pixel);
+    if (result) return result;
+  }
+  return null;
+}
+
+function isEdge(layer: Layer, neighbor: Layer | undefined) {
+  if (layer === "leaf") return neighbor !== "leaf";
+  if (layer === "stem") return neighbor !== "stem" && neighbor !== "leaf";
+  if (layer === "pot") return neighbor !== "pot";
+  if (layer === "soil") return neighbor !== "soil" && neighbor !== "stem" && neighbor !== "pot";
+  return false;
+}
+
+function outlineColor(layer: Layer, fill: Color | null | undefined): Color {
+  if (layer === "leaf") return fill === "cr" || fill === "cr2" || fill === "vcr" ? "crOut" : "out";
+  return layer === "stem" ? "out" : "potOut";
+}
+
+function outline(grid: Grid, layers: Layer[][]): Grid {
+  const at = (x: number, y: number) => layers[y]?.[x] ?? null;
+  return grid.map((row, y) =>
+    row.map((fill, x) => {
+      const layer = at(x, y);
+      if (!layer || layer === "shadow") return fill;
+      const neighbors = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
+      return neighbors.some((n) => isEdge(layer, n)) ? outlineColor(layer, fill) : fill;
+    }),
+  );
+}
+
+export function buildScene(N: number, seed: number, refBias: boolean): Grid {
+  const scene = makeScene(N, seed, refBias);
+  const layers: Layer[][] = [],
     grid: Grid = [];
   for (let y = 0; y < N; y++) {
     const layerRow: Layer[] = [],
       row: (Color | null)[] = [];
-    layer.push(layerRow);
+    layers.push(layerRow);
     grid.push(row);
     for (let x = 0; x < N; x++) {
-      const sp = { x: (x + 0.5) / N, y: (y + 0.5) / N };
-      let c: Color | null = null,
-        L: Layer = null;
-      const p = toLeaf(sp);
-      const dx = p.x - C.x,
-        dy = p.y - C.y,
-        r = Math.hypot(dx, dy),
-        th = Math.atan2(dy, dx);
-      let ok = r <= R(th);
-
-      if (ok)
-        for (const slit of slits) {
-          const q = seg(p, slit.S, slit.P);
-          if (q.d < hw0 + (hw1 - hw0) * q.t) {
-            ok = false;
-            break;
-          }
-        }
-      if (ok)
-        for (const h of holes) {
-          const ox = p.x - h.x,
-            oy = p.y - h.y;
-          const u = ox * h.ux + oy * h.uy,
-            w = -ox * h.uy + oy * h.ux;
-          if ((u / h.a) ** 2 + (w / h.b) ** 2 < 1) {
-            ok = false;
-            break;
-          }
-        }
-
-      if (ok) {
-        let md = 1e9,
-          mt = 0;
-        for (let k = 0; k < 40; k++) {
-          const q = seg(p, mid[k]!, mid[k + 1]!);
-          if (q.d < md) {
-            md = q.d;
-            mt = (k + q.t) / 40;
-          }
-        }
-        const isMid = md < (0.95 - 0.4 * mt) / NL;
-        let isVein = false;
-        if (!isMid)
-          for (const vein of veins) {
-            const q = seg(p, vein.O, vein.E);
-            if (q.d < 0.55 / NL && q.t < 0.94) {
-              isVein = true;
-              break;
-            }
-          }
-
-        const ang = Math.atan2(dx, dy),
-          rn = r / R(th);
-        const n1 = noise(ang * 5.5 + 3, rn * 1.6),
-          n2 = noise(ang * 1.6 + 20, rn * 0.9 + 5);
-        const v =
-          0.5 * n1 +
-          0.5 * n2 +
-          0.3 * Math.exp(-((ad(ang, b1) / 0.38) ** 2)) +
-          0.16 * Math.exp(-((ad(ang, b2) / 0.3) ** 2)) * rn;
-        const thr = 0.64,
-          cream = v > thr;
-        const tone = 0.55 * noise(p.x * 7 + 40, p.y * 7) + 0.45 * (1.2 - sp.y * 1.3 - sp.x * 0.6);
-        if (cream) {
-          c = v < thr + 0.035 ? "cr2" : "cr";
-          if (hash(x, y, seed + 5) < 0.025) c = "g2";
-        } else if (v > thr - 0.05 && (x + y) & 1) {
-          c = "mint";
-        } else {
-          c = tone > 0.62 ? "g2" : tone < 0.4 ? "g0" : "g1";
-          if (hash(x, y, seed) < 0.035 + 0.25 * Math.max(0, v - 0.45)) c = "cr";
-        }
-        if (isMid || isVein) c = cream ? "vcr" : "vein";
-        L = "leaf";
-      }
-
-      if (!L && sp.y >= rimTop && sp.y <= potBot) {
-        const isRim = sp.y < rimBot;
-        const hw = isRim
-          ? rimHW
-          : bodyTopHW + ((bodyBotHW - bodyTopHW) * (sp.y - rimBot)) / (potBot - rimBot);
-        const ux = (sp.x - 0.5) / hw;
-        if (Math.abs(ux) <= 1) {
-          L = "pot";
-          const lip = !isRim && sp.y < rimBot + 1.2 / N;
-          if (lip) c = "potDk";
-          else if (ux < -0.62) c = isRim ? "potHi" : "potLt";
-          else if (ux < -0.45) c = (x + y) & 1 ? (isRim ? "potHi" : "potLt") : "pot";
-          else if (ux > 0.58) c = "potDk";
-          else if (ux > 0.4) c = (x + y) & 1 ? "potDk" : "pot";
-          else c = "pot";
-          if (!lip && c === "pot" && hash(x, y, 77) < 0.06) c = "potSpot";
-        }
-      }
-
-      if (!L) {
-        let sd = 1e9,
-          scr = 0;
-        for (let k = 0; k < 30; k++) {
-          const q = seg(sp, stemPts[k]!, stemPts[k + 1]!);
-          if (q.d < sd) {
-            sd = q.d;
-            scr = q.cross;
-          }
-        }
-        if (sd < stemHW) {
-          L = "stem";
-          c = scr > 0 ? "stemLt" : "stem";
-        }
-      }
-
-      if (!L) {
-        const ex = (sp.x - soilC.x) / soilRX,
-          ey = (sp.y - soilC.y) / soilRY;
-        if (sp.y < rimTop && ex * ex + ey * ey <= 1) {
-          L = "soil";
-          c = hash(x, y, 31) < 0.18 ? "soilLt" : "soil";
-        }
-      }
-
-      if (!L) {
-        const gx = (sp.x - 0.5) / 0.18,
-          gy = (sp.y - (potBot + 0.012)) / 0.02;
-        if (gx * gx + gy * gy <= 1) {
-          L = "shadow";
-          c = "shadow";
-        }
-      }
-
-      layerRow[x] = L;
-      row[x] = c;
+      const painted = paintPixel(scene, { x, y, sp: { x: (x + 0.5) / N, y: (y + 0.5) / N } });
+      layerRow[x] = painted?.layer ?? null;
+      row[x] = painted?.color ?? null;
     }
   }
-
-  const at = (xx: number, yy: number) => (xx < 0 || yy < 0 || xx >= N || yy >= N ? null : layer[yy]![xx]);
-  const outC = grid.map((row) => row.slice());
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const Lr = layer[y]![x];
-      if (!Lr || Lr === "shadow") continue;
-      const nb = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
-      const edgeHit = nb.some((n) => {
-        if (Lr === "leaf") return n !== "leaf";
-        if (Lr === "stem") return n !== "stem" && n !== "leaf";
-        if (Lr === "pot") return n !== "pot";
-        if (Lr === "soil") return n !== "soil" && n !== "stem" && n !== "pot";
-        return false;
-      });
-      if (!edgeHit) continue;
-      const cc = grid[y]![x];
-      if (Lr === "leaf") outC[y]![x] = cc === "cr" || cc === "cr2" || cc === "vcr" ? "crOut" : "out";
-      else if (Lr === "stem") outC[y]![x] = "out";
-      else outC[y]![x] = "potOut";
-    }
-  return outC;
+  return outline(grid, layers);
 }
 
 interface DrawOptions {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client.ts";
 import { cls } from "../../styles/palette.ts";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/Popover.tsx";
+import { useSpeciesSuggestions } from "./useSpeciesSuggestions.ts";
 
 const speciesInput = cva([
   cls.textMuted,
@@ -14,11 +15,6 @@ const speciesError = cva("text-[11px] leading-tight text-red-700 not-italic");
 const speciesInputReadOnly = cva("border-b-transparent cursor-pointer hover:opacity-70");
 const speciesInputEditing = cva(["cursor-text", cls.borderBPrimaryGreen]);
 const suggestionItem = cva(["px-2 py-1.5 text-sm cursor-pointer rounded-sm", cls.hoverBgHover]);
-
-interface GbifSuggestion {
-  canonicalName: string;
-  scientificName: string;
-}
 
 interface EditableSpeciesProps {
   plantId: number;
@@ -30,11 +26,9 @@ interface EditableSpeciesProps {
 export function EditableSpecies({ plantId, species, onClassified, canEdit }: EditableSpeciesProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState(species ?? "");
-  const [suggestions, setSuggestions] = useState<GbifSuggestion[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
+  const { suggestions, isOpen, setIsOpen, fetchSuggestions, clearSuggestions } = useSpeciesSuggestions();
   const [classifyError, setClassifyError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const committingRef = useRef(false);
 
   useEffect(() => {
@@ -47,37 +41,21 @@ export function EditableSpecies({ plantId, species, onClassified, canEdit }: Edi
     inputRef.current?.focus();
   };
 
-  const fetchSuggestions = (query: string) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (query.length < 5) {
-      setSuggestions([]);
-      setIsOpen(false);
-      return;
-    }
-    debounceRef.current = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://api.gbif.org/v1/species/suggest?q=${encodeURIComponent(query)}&limit=10`,
-        );
-        const data: GbifSuggestion[] = await res.json();
-        const results = data.filter((s) => s.canonicalName);
-        setSuggestions(results);
-        setIsOpen(results.length > 0);
-      } catch {
-        setSuggestions([]);
-        setIsOpen(false);
-      }
-    }, 300);
+  const stopEditing = () => {
+    setIsEditing(false);
+    clearSuggestions();
+  };
+
+  const cancel = () => {
+    setClassifyError(null);
+    setInputValue(species ?? "");
+    stopEditing();
   };
 
   const classify = async (value: string) => {
     const trimmed = value.trim();
     if (!trimmed || trimmed === species) {
-      setClassifyError(null);
-      setInputValue(species ?? "");
-      setIsEditing(false);
-      setSuggestions([]);
-      setIsOpen(false);
+      cancel();
       return;
     }
     try {
@@ -96,15 +74,12 @@ export function EditableSpecies({ plantId, species, onClassified, canEdit }: Edi
       setInputValue(species ?? "");
       setClassifyError("Couldn't save species");
     }
-    setIsEditing(false);
-    setSuggestions([]);
-    setIsOpen(false);
+    stopEditing();
   };
 
   const handleSuggestionSelect = (name: string) => {
     committingRef.current = true;
-    setIsOpen(false);
-    setSuggestions([]);
+    clearSuggestions();
     setInputValue(name);
     classify(name);
   };
@@ -130,11 +105,7 @@ export function EditableSpecies({ plantId, species, onClassified, canEdit }: Edi
     }
     if (e.key === "Escape") {
       committingRef.current = true;
-      setClassifyError(null);
-      setInputValue(species ?? "");
-      setIsEditing(false);
-      setSuggestions([]);
-      setIsOpen(false);
+      cancel();
     }
   };
 
