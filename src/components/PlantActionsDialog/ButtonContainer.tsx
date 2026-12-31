@@ -14,7 +14,8 @@ const waterButton = cva([
 ]);
 const buttonContainer = cva([
   cls.bgPageBackground,
-  "w-[104px] min-[480px]:w-[122px] box-border flex-shrink-0 mt-[18px] pt-0 pr-2.5 pb-[18px] pl-2.5 min-[480px]:pr-3.5 min-[480px]:pl-3.5 flex flex-col gap-2.5 border-l border-[#e5e7eb]",
+  cls.borderPencilLine,
+  "w-[104px] min-[480px]:w-[122px] box-border flex-shrink-0 mt-[18px] pt-0 pr-2.5 pb-[18px] pl-2.5 min-[480px]:pr-3.5 min-[480px]:pl-3.5 flex flex-col gap-2.5 border-0 border-l-[1.5px] border-dashed",
 ]);
 const delayGroupButton = cva([
   "inline-flex h-9 flex-1 items-center justify-center rounded-md border bg-transparent transition-colors",

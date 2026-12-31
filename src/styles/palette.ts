@@ -31,6 +31,16 @@ export const colors = {
   borderInput: "#ddd",
   borderList: "#e9ecef",
   backgroundHover: "#f0f0f0",
+
+  // Field journal paper: dot grid, pencil marks, page edges and the spiral binding
+  journalDot: "#d9ccb7",
+  pencilLine: "#d3c5ae",
+  pencilGrey: "#8a8f94",
+  gaugeOutline: "#8ea6c2",
+  pageEdge: "#f6eedf",
+  pageEdgeDeep: "#efe3cf",
+  bindingHole: "#e3d6c2",
+  paperclip: "#7d8896",
 };
 
 // Complete Tailwind class name strings. Defined as literals here so Tailwind's
@@ -71,4 +81,10 @@ export const cls = {
   borderInput: "border-[#ddd]",
   bgBorderList: "bg-[#e9ecef]",
   hoverBgHover: "hover:bg-[#f0f0f0]",
+
+  // Field journal
+  borderPencilLine: "border-[#d3c5ae]",
+  borderGaugeOutline: "border-[#8ea6c2]",
+  bgBindingHole: "bg-[#e3d6c2]",
+  placeholderPencilGrey: "placeholder:text-[#8a8f94]",
 };

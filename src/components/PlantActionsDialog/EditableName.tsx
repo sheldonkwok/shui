@@ -1,12 +1,14 @@
 import { cva, cx } from "class-variance-authority";
 import { useRef, useState } from "react";
 import { apiClient } from "../../api/client.ts";
+import { notebook } from "../../styles/notebook.ts";
 import { cls } from "../../styles/palette.ts";
 import { DialogTitle } from "../ui/Dialog.tsx";
 
-const nameInput = cva(
-  "w-full text-lg pt-1 pb-0 border-0 border-b-2 bg-transparent focus:outline-none truncate",
-);
+const nameInput = cva([
+  notebook.ink,
+  "w-full text-[25px] leading-[1.15] pt-1 pb-0 border-0 border-b-2 bg-transparent focus:outline-none truncate",
+]);
 const nameError = cva("text-[11px] leading-tight text-red-700");
 const nameInputReadOnly = cva("border-b-transparent cursor-pointer hover:opacity-70");
 const nameInputEditing = cva(["cursor-text", cls.borderBPrimaryGreen]);

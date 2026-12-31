@@ -6,13 +6,17 @@ import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
 import { usePlantLocation } from "../hooks/usePlantLocation.ts";
 import { useSession } from "../hooks/useSession.ts";
-import { cls } from "../styles/palette.ts";
+import { notebook } from "../styles/notebook.ts";
+import { cls, colors } from "../styles/palette.ts";
 import type { ChoreWithStatus, IrrigationSummary, PlantWithStats } from "../types.ts";
 import { ChoreList } from "./ChoreList.tsx";
 import { IrrigationRow } from "./IrrigationRow.tsx";
+import { JournalHeading } from "./JournalHeading.tsx";
 import { LocationToggle } from "./LocationToggle.tsx";
 import { MonsteraPixel } from "./MonsteraPixel.tsx";
+import { PencilLine } from "./PencilLine.tsx";
 import { Plant } from "./Plant.tsx";
+import { SpiralBinding } from "./SpiralBinding.tsx";
 
 const container = cva("mb-10");
 // pt-[52px] reserves room above the panel for the logo mark, which sinks
@@ -25,27 +29,27 @@ const sproutButton = cva([
   cls.hoverTextPrimaryGreenDark,
   "absolute top-[30px] right-[34px] z-[11] w-8 h-8 p-0 bg-transparent border-none cursor-pointer flex flex-col items-center transition-colors duration-200",
 ]);
-const panelCard = cva([cls.bgPageBackground, "rounded-[20px] shadow-sm overflow-hidden pb-1.5"]);
-const dirtBed = cva([cls.bgToggleActive, "h-2.5"]);
-const draftRow = cva("flex items-center h-[46px] pl-3 pr-[86px] mt-[14px]");
+// A journal page: square-ish spine edge on the left where the spiral binds it, sheets stacked under it.
+const panelCard = cva([cls.bgPageBackground, notebook.pageStack, "relative rounded-[3px_14px_14px_3px]"]);
+const dirtBed = cva([cls.bgToggleActive, "h-2.5 rounded-[3px_14px_0_0]"]);
+const paper = cva([notebook.dotGrid, "pt-3 pb-[46px] rounded-[0_0_14px_3px]"]);
+const draftRow = cva("flex items-center h-[46px] pl-[51px] pr-[86px]");
+const draftField = cva("flex-1 min-w-0 flex flex-col");
 const draftInput = cva([
-  cls.textPrimaryGreenDark,
-  cls.borderBPrimaryGreen,
-  "flex-1 min-w-0 bg-transparent border-0 border-b-2 outline-none text-base font-medium py-1 px-0.5",
+  notebook.ink,
+  "w-full bg-transparent border-0 outline-none text-xl leading-[1.2] pt-1 px-px",
+  cls.placeholderPencilGrey,
 ]);
-const addError = cva("px-3 pt-1 text-[11px] leading-tight text-red-700");
-const list = cva("list-none p-0 m-0", {
-  variants: {
-    // The outdoor list sits right under its "Plants" heading.
-    headed: { true: "pt-0", false: "pt-[14px]" },
-  },
-});
-const gardenHeader = cva("pt-[14px]");
-const sectionHeading = cva([
-  cls.textSecondary,
-  "pl-3 pt-[14px] h-8 flex items-end text-[11px] font-semibold uppercase tracking-wider",
+const addError = cva("pl-[51px] pr-3 pt-1 text-[11px] leading-tight text-red-700");
+const list = cva("list-none p-0 m-0");
+// Room for the pencil arrow that points up at the monstera.
+const emptyPage = cva("relative h-[150px]");
+const emptyArrow = cva("absolute right-[30px] top-0");
+const noPlants = cva([
+  notebook.ink,
+  cls.textMuted,
+  "absolute left-11 right-24 top-16 m-0 text-xl leading-[1.3]",
 ]);
-const noPlants = cva(["text-center italic p-5", cls.textMuted]);
 
 // A few darker specks scattered across the dirt strip, plus a darker top edge.
 const DIRT_STYLE: React.CSSProperties = {
@@ -59,6 +63,27 @@ const DIRT_STYLE: React.CSSProperties = {
   backgroundSize: "68px 100%",
   borderTop: "3px solid color-mix(in oklch, #d8b88b 78%, #1e3f2b)",
 };
+
+/** A pencil arrow curving up from the empty-state note to the monstera. */
+function EmptyArrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="78"
+      height="74"
+      viewBox="0 0 78 74"
+      fill="none"
+      stroke={colors.pencilGrey}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={emptyArrow()}
+    >
+      <path d="M6 68 C 24 66, 52 54, 54 10" />
+      <path d="M45 18 L54 8 L61 19" />
+    </svg>
+  );
+}
 
 /** Thirst band: 0 = thirsty, 1 = coming up, 2 = settled. */
 function thirstBand(daysUntilNextWatering: number | null): number {
@@ -155,60 +180,69 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
         )}
         <div className={panelCard()}>
           <div aria-hidden="true" className={dirtBed()} style={DIRT_STYLE} />
-          {adding && (
-            <div className={draftRow()}>
-              <input
-                ref={inputRef}
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setAddFailed(false);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    commit();
-                  }
-                  if (e.key === "Escape") {
-                    setAdding(false);
-                    setDraft("");
-                    setAddFailed(false);
-                  }
-                }}
-                onBlur={() => {
-                  if (!draft.trim()) setAdding(false);
-                }}
-                placeholder={location === "indoor" ? "Add a new plant" : "Add an outdoor plant"}
-                disabled={pending}
-                className={draftInput()}
-              />
-            </div>
-          )}
-          {addFailed && (
-            <p className={addError()} role="alert">
-              Couldn't add plant
-            </p>
-          )}
-          {location === "outdoor" && (
-            <div className={gardenHeader()}>
-              <IrrigationRow irrigation={garden.irrigation} loggedIn={loggedIn} />
-              <ChoreList chores={garden.chores} plants={plants} loggedIn={loggedIn} />
-              <h2 className={sectionHeading()}>Plants</h2>
-            </div>
-          )}
-          {plants.length > 0 ? (
-            <ul className={list({ headed: location === "outdoor" })}>
-              {rows.map(({ plant, gap }) => (
-                <Plant key={plant.id} plant={plant} gap={gap} />
-              ))}
-            </ul>
-          ) : (
-            <p className={noPlants()}>
-              {location === "indoor"
-                ? "No plants yet. Add your first plant above!"
-                : "No outdoor plants yet. Add your first one above!"}
-            </p>
-          )}
+          <SpiralBinding />
+          <div className={paper()}>
+            {adding && (
+              <div className={draftRow()}>
+                <div className={draftField()}>
+                  <input
+                    ref={inputRef}
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      setAddFailed(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commit();
+                      }
+                      if (e.key === "Escape") {
+                        setAdding(false);
+                        setDraft("");
+                        setAddFailed(false);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!draft.trim()) setAdding(false);
+                    }}
+                    placeholder={location === "indoor" ? "Add a new plant" : "Add an outdoor plant"}
+                    disabled={pending}
+                    className={draftInput()}
+                  />
+                  <PencilLine color={colors.primaryGreen} />
+                </div>
+              </div>
+            )}
+            {addFailed && (
+              <p className={addError()} role="alert">
+                Couldn't add plant
+              </p>
+            )}
+            {location === "outdoor" && (
+              <div>
+                <IrrigationRow irrigation={garden.irrigation} loggedIn={loggedIn} />
+                <ChoreList chores={garden.chores} plants={plants} loggedIn={loggedIn} />
+                <JournalHeading>Plants</JournalHeading>
+              </div>
+            )}
+            {plants.length > 0 ? (
+              <ul className={list()}>
+                {rows.map(({ plant, gap }) => (
+                  <Plant key={plant.id} plant={plant} gap={gap} />
+                ))}
+              </ul>
+            ) : (
+              <div className={emptyPage()}>
+                <EmptyArrow />
+                <p className={noPlants()}>
+                  {location === "indoor"
+                    ? "No plants yet. Add your first plant above!"
+                    : "No outdoor plants yet. Add your first one above!"}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
