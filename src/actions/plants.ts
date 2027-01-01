@@ -1,5 +1,3 @@
-"use server";
-
 import { eq } from "drizzle-orm";
 import { getDB } from "../db.ts";
 import { plants } from "../schema.ts";

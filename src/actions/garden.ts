@@ -1,5 +1,3 @@
-"use server";
-
 import type { ChoreWithStatus, IrrigationSummary } from "../types.ts";
 import { getIrrigationSummary, listChores } from "./garden-helper.ts";
 
