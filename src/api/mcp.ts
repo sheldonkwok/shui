@@ -1,18 +1,15 @@
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { bearerAuth, mcpAuthRouter } from "@hono/mcp/auth";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { desc, eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import { addGardenPlant, getIrrigationSummary, listChores } from "../actions/garden-helper.ts";
-import { listPlants } from "../actions/plants-helper.ts";
 import { ALLOWED_EMAIL, getSessionEmail } from "../auth.ts";
-import { getDB } from "../db.ts";
+import { addGardenPlant, getIrrigationSummary, listChores } from "../data/garden.ts";
+import { getRecentWaterings, listPlants } from "../data/plants.ts";
 import { formatMonthRange } from "../garden-utils.ts";
 import { lookupSpecies, type SpeciesMatch } from "../gbif.ts";
 import { createOAuthProvider, type OAuthProviderOptions } from "../oauth.ts";
-import { waterings } from "../schema.ts";
 import { IS_DEV, IS_PREVIEW, IS_PRODUCTION, IS_TEST } from "../utils.ts";
 
 async function runListPlants(): Promise<string> {
@@ -36,12 +33,7 @@ async function runListPlants(): Promise<string> {
 }
 
 async function runGetWateringHistory(plantId: number, limit: number = 20): Promise<string> {
-  const rows = await getDB()
-    .select()
-    .from(waterings)
-    .where(eq(waterings.plantId, plantId))
-    .orderBy(desc(waterings.wateringTime))
-    .limit(limit);
+  const rows = await getRecentWaterings(plantId, limit);
 
   if (rows.length === 0) return `No watering history found for plant ID ${plantId}.`;
 

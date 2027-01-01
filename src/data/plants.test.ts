@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { cleanupTestDB, seedDelay, seedPlant, seedWatering } from "../test-utils.ts";
-import { getPlants } from "./plants.ts";
+import { listPlants } from "./plants.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date();
@@ -10,7 +10,7 @@ beforeEach(async () => {
   await cleanupTestDB();
 });
 
-describe("getPlants - watering intervals", () => {
+describe("listPlants - watering intervals", () => {
   it("should return 7 days for 3 waterings separated by 7 days each", async () => {
     const plantId = await seedPlant("Test Plant");
     const sevenDaysAgo = new Date(time - 7 * DAY);
@@ -20,7 +20,7 @@ describe("getPlants - watering intervals", () => {
     await seedWatering(plantId, sevenDaysAgo);
     await seedWatering(plantId, fourteenDaysAgo);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.avgWateringIntervalDays).toBe(7);
   });
@@ -29,7 +29,7 @@ describe("getPlants - watering intervals", () => {
     const plantId = await seedPlant("Single Watering Plant");
     await seedWatering(plantId, now);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.avgWateringIntervalDays).toBeNull();
   });
@@ -37,7 +37,7 @@ describe("getPlants - watering intervals", () => {
   it("should return null for plants with no waterings", async () => {
     await seedPlant("Never Watered Plant");
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.avgWateringIntervalDays).toBeNull();
   });
@@ -58,7 +58,7 @@ describe("getPlants - watering intervals", () => {
     await seedWatering(plant2Id, plant2Day3);
     await seedWatering(plant2Id, plant2Day6);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     const plant1 = result.find((p) => p.id === plant1Id);
     const plant2 = result.find((p) => p.id === plant2Id);
@@ -77,7 +77,7 @@ describe("getPlants - watering intervals", () => {
     await seedWatering(plantId, new Date(time - 8 * DAY));
     await seedWatering(plantId, new Date(time - 100 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.avgWateringIntervalDays).toBe(2);
   });
@@ -89,20 +89,20 @@ describe("getPlants - watering intervals", () => {
     await seedWatering(plantId, new Date(time - 3.5 * DAY));
     await seedWatering(plantId, new Date(time - 7 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.avgWateringIntervalDays).toBe(3.5);
   });
 });
 
-describe("getPlants - fertilizing and repotting history", () => {
+describe("listPlants - fertilizing and repotting history", () => {
   it("should return null lastFertilized when no waterings are fertilized", async () => {
     const plantId = await seedPlant("Unfertilized Plant");
 
     await seedWatering(plantId, now);
     await seedWatering(plantId, new Date(time - 7 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.lastFertilized).toBeNull();
   });
@@ -115,7 +115,7 @@ describe("getPlants - fertilizing and repotting history", () => {
     await seedWatering(plantId, sevenDaysAgo, true);
     await seedWatering(plantId, new Date(time - 14 * DAY), true);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.lastFertilized).toEqual(sevenDaysAgo);
   });
@@ -126,7 +126,7 @@ describe("getPlants - fertilizing and repotting history", () => {
     await seedWatering(plantId, now);
     await seedWatering(plantId, new Date(time - 7 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.lastRepotted).toBeNull();
   });
@@ -142,7 +142,7 @@ describe("getPlants - fertilizing and repotting history", () => {
     await seedWatering(plantId, new Date(time - 8 * DAY));
     await seedWatering(plantId, longAgo, false, true);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.lastRepotted).toEqual(longAgo);
     expect(result[0]?.avgWateringIntervalDays).toBe(2);
@@ -157,20 +157,20 @@ describe("getPlants - fertilizing and repotting history", () => {
     await seedWatering(plantId, halfDayAgo);
     await seedWatering(plantId, oneDayAgo);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.avgWateringIntervalDays).toBe(0.5);
   });
 });
 
-describe("getPlants - watering delays", () => {
+describe("listPlants - watering delays", () => {
   it("should push the next watering to N days from when the delay was set", async () => {
     const plantId = await seedPlant("Delayed Plant");
     await seedWatering(plantId, new Date(time - 6 * DAY));
     await seedWatering(plantId, new Date(time - 13 * DAY));
     await seedDelay(plantId, 3, now);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(3);
   });
@@ -181,7 +181,7 @@ describe("getPlants - watering delays", () => {
     await seedWatering(plantId, new Date(time - 17 * DAY));
     await seedDelay(plantId, 5, now);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(5);
   });
@@ -192,7 +192,7 @@ describe("getPlants - watering delays", () => {
     await seedWatering(plantId, new Date(time - 17 * DAY));
     await seedDelay(plantId, 5, new Date(time - 2 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(3);
     expect(result[0]?.delayDaysRemaining).toBe(3);
@@ -204,7 +204,7 @@ describe("getPlants - watering delays", () => {
     await seedWatering(plantId, new Date(time - 7 * DAY));
     await seedDelay(plantId, 2, now);
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(7);
   });
@@ -215,7 +215,7 @@ describe("getPlants - watering delays", () => {
     await seedWatering(plantId, new Date(time - 17 * DAY));
     await seedDelay(plantId, 2, new Date(time - 2 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(-3);
   });
@@ -226,7 +226,7 @@ describe("getPlants - watering delays", () => {
     await seedWatering(plantId, new Date(time - 13 * DAY));
     await seedDelay(plantId, 3, new Date(time - 4 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(1);
     expect(result[0]?.delayDaysRemaining).toBeNull();
@@ -238,13 +238,13 @@ describe("getPlants - watering delays", () => {
     await seedWatering(plantId, new Date(time - 13 * DAY));
     await seedDelay(plantId, 3, new Date(time - 3 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result[0]?.daysUntilNextWatering).toBe(1);
   });
 });
 
-describe("getPlants - ordering", () => {
+describe("listPlants - ordering", () => {
   it("should sort plants by daysUntilNextWatering ascending with plants lacking data last", async () => {
     const neverWateredId = await seedPlant("Never Watered");
     const nearId = await seedPlant("Near");
@@ -260,7 +260,7 @@ describe("getPlants - ordering", () => {
     await seedWatering(nearId, new Date(time - 6 * DAY));
     await seedWatering(nearId, new Date(time - 13 * DAY));
 
-    const result = await getPlants();
+    const result = await listPlants();
 
     expect(result.map((p) => p.id)).toEqual([overdueId, nearId, closestId, neverWateredId]);
     expect(result.at(-1)?.daysUntilNextWatering).toBeNull();

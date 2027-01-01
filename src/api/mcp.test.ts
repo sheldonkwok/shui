@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getGarden } from "../actions/garden.ts";
+import { getGarden } from "../data/garden.ts";
 import { getDB } from "../db.ts";
 import { plants } from "../schema.ts";
 import { cleanupTestDB } from "../test-utils.ts";

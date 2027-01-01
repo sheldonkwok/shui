@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getGarden } from "../actions/garden.ts";
+import { getGarden } from "../data/garden.ts";
 import { getDB } from "../db.ts";
 import { choreCompletions, irrigationRuns, plants } from "../schema.ts";
 import { cleanupTestDB, seedPlant } from "../test-utils.ts";

@@ -5,7 +5,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { getPlants } from "../actions/plants.ts";
+import { listPlants } from "../data/plants.ts";
 import { cleanupTestDB, seedPlant, seedWatering } from "../test-utils.ts";
 import { Plant } from "./Plant.tsx";
 
@@ -23,7 +23,7 @@ describe("Plant component rendering", () => {
   it("should display 'Never watered' for a new plant", async () => {
     await seedPlant("Test Fern");
 
-    const plants = await getPlants();
+    const plants = await listPlants();
     const plant = plants[0]!;
 
     render(<Plant plant={plant} />);
@@ -36,7 +36,7 @@ describe("Plant component rendering", () => {
     const plantId = await seedPlant("Watered Today Plant");
     await seedWatering(plantId, new Date());
 
-    const plants = await getPlants();
+    const plants = await listPlants();
     const plant = plants[0]!;
 
     render(<Plant plant={plant} />);
@@ -51,7 +51,7 @@ describe("Plant component rendering", () => {
     yesterday.setDate(yesterday.getDate() - 1);
     await seedWatering(plantId, yesterday);
 
-    const plants = await getPlants();
+    const plants = await listPlants();
     const plant = plants[0]!;
 
     render(<Plant plant={plant} />);
@@ -67,7 +67,7 @@ describe("Plant component rendering", () => {
     lateYesterday.setHours(23, 59, 0, 0);
     await seedWatering(plantId, lateYesterday);
 
-    const plants = await getPlants();
+    const plants = await listPlants();
     const plant = plants[0]!;
 
     render(<Plant plant={plant} />);
@@ -82,7 +82,7 @@ describe("Plant component rendering", () => {
     fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
     await seedWatering(plantId, fiveDaysAgo);
 
-    const plants = await getPlants();
+    const plants = await listPlants();
     const plant = plants[0]!;
 
     render(<Plant plant={plant} />);

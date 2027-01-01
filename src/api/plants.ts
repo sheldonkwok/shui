@@ -1,23 +1,25 @@
 import { sValidator } from "@hono/standard-validator";
 import { type } from "arktype";
-import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { classifyPlant } from "../actions/plants.ts";
 import {
+  addPlant,
+  classifyPlant,
+  delayPlant,
+  deletePlant,
   deleteWatering,
   getWateringHistory,
-  refreshWateringSummary,
+  updatePlant,
   updateWatering,
-} from "../actions/plants-helper.ts";
-import { getDB } from "../db.ts";
-import { plantDelays, plants, waterings } from "../schema.ts";
+  waterPlant,
+} from "../data/plants.ts";
 
+const nonEmpty = "string.trim |> string > 0";
 const location = "'indoor' | 'outdoor'";
-const editPlantSchema = type({ "name?": "string", "location?": location });
-const addPlantSchema = type({ name: "string", "location?": location });
+const editPlantSchema = type({ "name?": nonEmpty, "location?": location });
+const addPlantSchema = type({ name: nonEmpty, "location?": location });
 const wateringSchema = type({ fertilized: "boolean" });
 const delaySchema = type({ numDays: "number.integer > 0" });
-const classifySchema = type({ species: "string" });
+const classifySchema = type({ species: nonEmpty });
 const editWateringSchema = type({ "fertilized?": "boolean", "repot?": "boolean" });
 
 const WATERING_HISTORY_DAYS = 42;
@@ -40,23 +42,13 @@ const wateringIdValidator = () =>
 export const plantsRouter = new Hono()
   .post("/", sValidator("json", addPlantSchema), async (c) => {
     const { name, location } = c.req.valid("json");
-    const [plant] = await getDB().insert(plants).values({ name, location }).returning();
-    return c.json({ ok: true, id: plant!.id }, 201);
+    const id = await addPlant({ name, location });
+    return c.json({ ok: true, id }, 201);
   })
   .post("/:id/water", plantIdValidator(), sValidator("json", wateringSchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { fertilized } = c.req.valid("json");
-    const found = await getDB().transaction(async (tx) => {
-      const [plant] = await tx
-        .select({ id: plants.id })
-        .from(plants)
-        .where(and(eq(plants.id, plantId), isNull(plants.deletedAt)));
-      if (!plant) return false;
-      await tx.insert(waterings).values({ plantId, fertilized });
-      await tx.delete(plantDelays).where(eq(plantDelays.plantId, plantId));
-      await refreshWateringSummary(tx);
-      return true;
-    });
+    const found = await waterPlant(plantId, fertilized);
     if (!found) return c.json({ error: "Plant not found" }, 404);
     return c.json({ ok: true }, 201);
   })
@@ -82,47 +74,31 @@ export const plantsRouter = new Hono()
       if (fertilized === undefined && repot === undefined) {
         return c.json({ error: "Nothing to update" }, 400);
       }
-      const updated = await getDB().transaction(async (tx) => {
-        const ok = await updateWatering(plantId, wateringId, { fertilized, repot }, tx);
-        if (ok) await refreshWateringSummary(tx);
-        return ok;
-      });
+      const updated = await updateWatering(plantId, wateringId, { fertilized, repot });
       if (!updated) return c.json({ error: "Watering not found" }, 404);
       return c.json({ ok: true });
     },
   )
   .delete("/:id/waterings/:wateringId", wateringIdValidator(), async (c) => {
     const { id: plantId, wateringId } = c.req.valid("param");
-    const deleted = await getDB().transaction(async (tx) => {
-      const ok = await deleteWatering(plantId, wateringId, tx);
-      if (ok) await refreshWateringSummary(tx);
-      return ok;
-    });
+    const deleted = await deleteWatering(plantId, wateringId);
     if (!deleted) return c.json({ error: "Watering not found" }, 404);
     return c.json({ ok: true });
   })
   .post("/:id/delay", plantIdValidator(), sValidator("json", delaySchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { numDays } = c.req.valid("json");
-    const active = sql`EXTRACT(EPOCH FROM (NOW() - ${plantDelays.dateAdded})) / 86400 < ${plantDelays.numDays}`;
-    await getDB()
-      .insert(plantDelays)
-      .values({ plantId, numDays })
-      .onConflictDoUpdate({
-        target: plantDelays.plantId,
-        set: {
-          numDays: sql`CASE WHEN ${active} THEN ${plantDelays.numDays} + ${numDays} ELSE ${numDays} END`,
-          dateAdded: sql`CASE WHEN ${active} THEN ${plantDelays.dateAdded} ELSE NOW() END`,
-        },
-      });
+    const found = await delayPlant(plantId, numDays);
+    if (!found) return c.json({ error: "Plant not found" }, 404);
     return c.json({ ok: true }, 201);
   })
   .post("/:id/classify", plantIdValidator(), sValidator("json", classifySchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
     const { species } = c.req.valid("json");
     const result = await classifyPlant(plantId, species);
-    if ("error" in result) return c.json(result, 422);
-    return c.json(result);
+    if (result === "plant-not-found") return c.json({ error: "Plant not found" }, 404);
+    if (result === "species-not-found") return c.json({ error: "Species not found" }, 422);
+    return c.json({ ok: true });
   })
   .patch("/:id", plantIdValidator(), sValidator("json", editPlantSchema), async (c) => {
     const { id: plantId } = c.req.valid("param");
@@ -131,17 +107,14 @@ export const plantsRouter = new Hono()
     if (name === undefined && location === undefined) {
       return c.json({ error: "Nothing to update" }, 400);
     }
-    await getDB().update(plants).set({ name, location }).where(eq(plants.id, plantId));
+    const updated = await updatePlant(plantId, { name, location });
+    if (!updated) return c.json({ error: "Plant not found" }, 404);
 
     return c.json({ ok: true });
   })
   .delete("/:id", plantIdValidator(), async (c) => {
     const { id: plantId } = c.req.valid("param");
-    const deleted = await getDB()
-      .update(plants)
-      .set({ deletedAt: sql`NOW()` })
-      .where(and(eq(plants.id, plantId), isNull(plants.deletedAt)))
-      .returning();
-    if (deleted.length === 0) return c.json({ error: "Plant not found" }, 404);
+    const deleted = await deletePlant(plantId);
+    if (!deleted) return c.json({ error: "Plant not found" }, 404);
     return c.json({ ok: true });
   });
