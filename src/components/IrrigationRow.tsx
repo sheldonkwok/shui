@@ -1,9 +1,8 @@
 "use client";
 
 import { cva } from "class-variance-authority";
-import { useState } from "react";
-import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
+import { useMutation } from "../hooks/useMutation.ts";
 import { frames, notebook, press } from "../styles/notebook.ts";
 import type { IrrigationSummary } from "../types.ts";
 import { formatCalendarDaysAgo } from "../utils.ts";
@@ -28,27 +27,10 @@ interface IrrigationRowProps {
 }
 
 export function IrrigationRow({ irrigation, loggedIn }: IrrigationRowProps) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { send, pending, error } = useMutation();
   const ratio = getExpectedDayRatio(irrigation.daysUntilNextRun, irrigation.avgIntervalDays);
 
-  const handleRun = async () => {
-    setPending(true);
-    setFailed(false);
-    try {
-      const res = await apiClient.api.garden.irrigate.$post();
-      if (!res.ok) {
-        setFailed(true);
-        return;
-      }
-      router.reload();
-    } catch {
-      setFailed(true);
-    } finally {
-      setPending(false);
-    }
-  };
+  const handleRun = () => send(() => apiClient.api.garden.irrigate.$post(), "Couldn't log irrigation");
 
   return (
     <>
@@ -70,9 +52,9 @@ export function IrrigationRow({ irrigation, loggedIn }: IrrigationRowProps) {
           </button>
         )}
       </div>
-      {failed && (
+      {error && (
         <p className={errorText()} role="alert">
-          Couldn't log irrigation
+          {error}
         </p>
       )}
     </>

@@ -2,9 +2,9 @@
 
 import { cva } from "class-variance-authority";
 import { useState } from "react";
-import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
 import { formatMonthRange } from "../garden-utils.ts";
+import { useMutation } from "../hooks/useMutation.ts";
 import { notebook } from "../styles/notebook.ts";
 import { cls } from "../styles/palette.ts";
 import type { ChoreWithStatus, PlantWithStats } from "../types.ts";
@@ -84,33 +84,6 @@ function ChoreRow({ chore, loggedIn, pending, onToggle, onRemove }: ChoreRowProp
   );
 }
 
-function useChoreRequest() {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const send = async (request: () => Promise<{ ok: boolean }>, failure: string) => {
-    setPending(true);
-    setError(null);
-    try {
-      const res = await request();
-      if (!res.ok) {
-        setError(failure);
-        return false;
-      }
-      router.reload();
-      return true;
-    } catch {
-      setError(failure);
-      return false;
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return { send, pending, error };
-}
-
 interface ChoreListProps {
   chores: ChoreWithStatus[];
   plants: PlantWithStats[];
@@ -119,7 +92,7 @@ interface ChoreListProps {
 
 export function ChoreList({ chores, plants, loggedIn }: ChoreListProps) {
   const [adding, setAdding] = useState(false);
-  const { send, pending, error } = useChoreRequest();
+  const { send, pending, error } = useMutation();
 
   const toggleDone = (chore: ChoreWithStatus) => {
     const param = { id: String(chore.id) };

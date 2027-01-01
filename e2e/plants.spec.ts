@@ -230,3 +230,54 @@ test.describe("Watering editing", () => {
     await expect(dialog.getByRole("button", { name: "Water plant" })).toBeVisible();
   });
 });
+
+test.describe("Inline editing", () => {
+  let plantId: number;
+
+  test.afterEach(async ({ request }) => {
+    if (plantId) {
+      await request.delete(`/api/plants/${plantId}`);
+      plantId = 0;
+    }
+  });
+
+  test("renames a plant and saves only the picked species suggestion", async ({ page, request }) => {
+    const res = await request.post("/api/plants", { data: { name: "E2E Rename Plant" } });
+    plantId = (await res.json()).id;
+
+    const classified: unknown[] = [];
+    await page.route("https://api.gbif.org/**", (route) =>
+      route.fulfill({
+        json: [{ canonicalName: "Ficus elastica", scientificName: "Ficus elastica Roxb." }],
+        headers: { "access-control-allow-origin": "*" },
+      }),
+    );
+    await page.route("**/api/plants/*/classify", (route) => {
+      classified.push(route.request().postDataJSON());
+      return route.fulfill({ json: {} });
+    });
+
+    await page.goto("/");
+    await page.getByRole("listitem").getByRole("button", { name: "E2E Rename Plant" }).click();
+    const dialog = page.getByRole("dialog").first();
+    const inputs = dialog.getByRole("textbox");
+
+    await inputs.nth(0).click();
+    await inputs.nth(0).fill("E2E Renamed Plant");
+    await inputs.nth(0).press("Enter");
+    await expect(page.getByRole("heading", { name: "E2E Renamed Plant" })).toBeAttached();
+    await expect(
+      page.getByRole("listitem", { includeHidden: true }).filter({ hasText: "E2E Renamed Plant" }),
+    ).toHaveCount(1);
+
+    await inputs.nth(1).click();
+    await inputs.nth(1).fill("Ficus e");
+    await page.getByRole("button", { name: "Ficus elastica" }).click();
+    await expect(inputs.nth(1)).toHaveValue("Ficus elastica");
+    await expect(page.getByRole("button", { name: "Ficus elastica" })).toHaveCount(0);
+
+    await inputs.nth(0).click();
+    await expect(inputs.nth(0)).toBeEditable();
+    expect(classified).toEqual([{ species: "Ficus elastica" }]);
+  });
+});

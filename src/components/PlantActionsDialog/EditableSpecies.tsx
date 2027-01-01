@@ -1,8 +1,9 @@
 "use client";
 
 import { cva, cx } from "class-variance-authority";
-import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client.ts";
+import { useInlineEdit } from "../../hooks/useInlineEdit.ts";
+import { useMutation } from "../../hooks/useMutation.ts";
 import { notebook } from "../../styles/notebook.ts";
 import { cls } from "../../styles/palette.ts";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/Popover.tsx";
@@ -25,113 +26,44 @@ const suggestionItem = cva([
 interface EditableSpeciesProps {
   plantId: number;
   species: string | null;
-  onClassified: () => void;
   canEdit: boolean;
 }
 
-export function EditableSpecies({ plantId, species, onClassified, canEdit }: EditableSpeciesProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [inputValue, setInputValue] = useState(species ?? "");
+export function EditableSpecies({ plantId, species, canEdit }: EditableSpeciesProps) {
   const { suggestions, isOpen, setIsOpen, fetchSuggestions, clearSuggestions } = useSpeciesSuggestions();
-  const [classifyError, setClassifyError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const committingRef = useRef(false);
-
-  useEffect(() => {
-    setInputValue(species ?? "");
-  }, [species]);
-
-  const handleClick = () => {
-    if (!canEdit) return;
-    setIsEditing(true);
-    inputRef.current?.focus();
-  };
-
-  const stopEditing = () => {
-    setIsEditing(false);
-    clearSuggestions();
-  };
-
-  const cancel = () => {
-    setClassifyError(null);
-    setInputValue(species ?? "");
-    stopEditing();
-  };
-
-  const classify = async (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed === species) {
-      cancel();
-      return;
-    }
-    try {
-      const res = await apiClient.api.plants[":id"].classify.$post({
-        param: { id: String(plantId) },
-        json: { species: trimmed },
-      });
-      if (res.ok) {
-        setClassifyError(null);
-        onClassified();
-      } else {
-        setInputValue(species ?? "");
-        setClassifyError(res.status === 422 ? "Species not found" : "Couldn't save species");
-      }
-    } catch {
-      setInputValue(species ?? "");
-      setClassifyError("Couldn't save species");
-    }
-    stopEditing();
-  };
-
-  const handleSuggestionSelect = (name: string) => {
-    committingRef.current = true;
-    clearSuggestions();
-    setInputValue(name);
-    classify(name);
-  };
-
-  const handleBlur = () => {
-    if (!isEditing) return;
-    if (committingRef.current) {
-      committingRef.current = false;
-      return;
-    }
-    setTimeout(() => {
-      if (committingRef.current) return;
-      classify(inputValue);
-    }, 150);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isEditing) return;
-    if (e.key === "Enter") {
-      committingRef.current = true;
-      inputRef.current?.blur();
-      classify(inputValue);
-    }
-    if (e.key === "Escape") {
-      committingRef.current = true;
-      cancel();
-    }
-  };
+  const { send, pending, error, clearError } = useMutation();
+  const { editing, commit, inputProps } = useInlineEdit({
+    value: species ?? "",
+    canEdit: canEdit && !pending,
+    onSave: (name) =>
+      send(
+        () =>
+          apiClient.api.plants[":id"].classify.$post({
+            param: { id: String(plantId) },
+            json: { species: name },
+          }),
+        "Couldn't save species",
+        { 422: "Species not found" },
+      ),
+    onCancel: clearError,
+  });
 
   return (
     <>
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover open={editing && isOpen} onOpenChange={setIsOpen}>
         <PopoverAnchor asChild>
           <input
-            ref={inputRef}
-            className={cx(speciesInput(), isEditing ? speciesInputEditing() : speciesInputReadOnly())}
-            readOnly={!isEditing}
-            value={inputValue}
-            placeholder={canEdit && !isEditing ? "Add species..." : undefined}
+            {...inputProps}
+            className={cx(speciesInput(), editing ? speciesInputEditing() : speciesInputReadOnly())}
+            placeholder={canEdit && !editing ? "Add species..." : undefined}
             onChange={(e) => {
-              setInputValue(e.target.value);
+              inputProps.onChange(e);
               fetchSuggestions(e.target.value);
             }}
-            onClick={handleClick}
-            onBlur={handleBlur}
-            onKeyDown={handleKeyDown}
+            onClick={() => {
+              clearSuggestions();
+              inputProps.onClick();
+            }}
           />
         </PopoverAnchor>
         <PopoverContent
@@ -147,7 +79,7 @@ export function EditableSpecies({ plantId, species, onClassified, canEdit }: Edi
               className={cx(suggestionItem())}
               onMouseDown={(e) => {
                 e.preventDefault();
-                handleSuggestionSelect(s.canonicalName);
+                commit(s.canonicalName);
               }}
             >
               {s.canonicalName}
@@ -155,9 +87,9 @@ export function EditableSpecies({ plantId, species, onClassified, canEdit }: Edi
           ))}
         </PopoverContent>
       </Popover>
-      {classifyError && (
+      {error && (
         <p className={speciesError()} role="alert">
-          {classifyError}
+          {error}
         </p>
       )}
     </>

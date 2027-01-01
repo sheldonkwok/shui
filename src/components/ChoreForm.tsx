@@ -4,6 +4,7 @@ import { cva } from "class-variance-authority";
 import { useState } from "react";
 import { apiClient } from "../api/client.ts";
 import { monthName } from "../garden-utils.ts";
+import type { Send } from "../hooks/useMutation.ts";
 import { frames, notebook, press } from "../styles/notebook.ts";
 import { cls } from "../styles/palette.ts";
 import type { PlantWithStats } from "../types.ts";
@@ -65,7 +66,7 @@ interface ChoreFormProps {
   open: boolean;
   plants: PlantWithStats[];
   pending: boolean;
-  send: (request: () => Promise<{ ok: boolean }>, failure: string) => Promise<boolean>;
+  send: Send;
   onAdded: () => void;
 }
 
