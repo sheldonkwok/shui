@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getPlants } from "../actions/plants.ts";
+import { listPlants } from "../data/plants.ts";
 import { getDB } from "../db.ts";
 import { plants, waterings } from "../schema.ts";
 import { cleanupTestDB, seedDelay, seedPlant, seedWatering } from "../test-utils.ts";
@@ -35,7 +35,7 @@ describe("POST /api/plants", () => {
       });
     }
 
-    const list = await getPlants();
+    const list = await listPlants();
     expect(list.map((p) => [p.name, p.location])).toEqual([
       ["Pothos", "indoor"],
       ["Rose", "outdoor"],
@@ -397,7 +397,7 @@ describe("POST /api/plants/:id/delay", () => {
     });
 
     expect(res.status).toBe(201);
-    const [plant] = await getPlants();
+    const [plant] = await listPlants();
     expect(plant?.daysUntilNextWatering).toBe(5);
   });
 
@@ -414,7 +414,7 @@ describe("POST /api/plants/:id/delay", () => {
     });
 
     expect(res.status).toBe(201);
-    const [plant] = await getPlants();
+    const [plant] = await listPlants();
     expect(plant?.daysUntilNextWatering).toBe(7);
   });
 
@@ -429,7 +429,7 @@ describe("POST /api/plants/:id/delay", () => {
       body: JSON.stringify({ fertilized: false }),
     });
 
-    const [plant] = await getPlants();
+    const [plant] = await listPlants();
     expect(plant?.daysUntilNextWatering).toBe(7);
   });
 
@@ -598,7 +598,7 @@ describe("PATCH /api/plants/:id", () => {
     });
 
     expect(res.status).toBe(200);
-    const [plant] = await getPlants();
+    const [plant] = await listPlants();
     expect(plant).toMatchObject({ name: "Patio Fig", location: "outdoor" });
   });
 
@@ -643,7 +643,7 @@ describe("DELETE /api/plants/:id", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
 
-    const listed = await getPlants();
+    const listed = await listPlants();
     expect(listed.map((p) => p.id)).toEqual([otherId]);
 
     const [row] = await getDB().select().from(plants).where(eq(plants.id, plantId));
@@ -674,5 +674,62 @@ describe("DELETE /api/plants/:id", () => {
     const res = await app.request("/api/plants/abc", { method: "DELETE" });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe("plant rules shared by every write", () => {
+  const writes = [
+    ["PATCH", "", { name: "New Name" }],
+    ["POST", "/water", { fertilized: false }],
+    ["POST", "/delay", { numDays: 3 }],
+    ["POST", "/classify", { species: "Rosa" }],
+  ] as const;
+
+  const send = (method: string, path: string, body: object) =>
+    app.request(path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  beforeEach(async () => {
+    await cleanupTestDB();
+    vi.stubGlobal("fetch", async () => Response.json({ matchType: "EXACT" }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each(writes)("%s /:id%s returns 404 for a missing or deleted plant", async (method, path, body) => {
+    const deletedId = await seedPlant("Fern");
+    await getDB().update(plants).set({ deletedAt: new Date() }).where(eq(plants.id, deletedId));
+
+    for (const id of [999, deletedId]) {
+      const res = await send(method, `/api/plants/${id}${path}`, body);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "Plant not found" });
+    }
+    const [row] = await getDB().select().from(plants).where(eq(plants.id, deletedId));
+    expect(row).toMatchObject({ name: "Fern", species: null });
+  });
+
+  it("rejects blank names and species, and trims the rest", async () => {
+    const id = await seedPlant("Fern");
+
+    expect((await send("POST", "/api/plants", { name: "  " })).status).toBe(400);
+    expect((await send("PATCH", `/api/plants/${id}`, { name: "" })).status).toBe(400);
+    expect((await send("POST", `/api/plants/${id}/classify`, { species: " " })).status).toBe(400);
+
+    expect((await send("PATCH", `/api/plants/${id}`, { name: " Boston Fern " })).status).toBe(200);
+    expect((await listPlants()).map((p) => p.name)).toEqual(["Boston Fern"]);
+  });
+
+  it("does not save a species when GBIF is failing", async () => {
+    const id = await seedPlant("Fern");
+    vi.stubGlobal("fetch", async () => Response.json({}, { status: 500 }));
+
+    expect((await send("POST", `/api/plants/${id}/classify`, { species: "Rosa" })).status).toBe(500);
+    expect((await listPlants())[0]?.species).toBeNull();
   });
 });

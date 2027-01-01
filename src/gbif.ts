@@ -70,6 +70,13 @@ async function fetchCommonNames(key: number): Promise<string[]> {
   return names.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, 5);
 }
 
+export async function speciesExists(name: string): Promise<boolean> {
+  const { matchType } = await gbifGet<GbifMatch>(
+    `/species/match?name=${encodeURIComponent(name)}&strict=true`,
+  );
+  return matchType !== "NONE";
+}
+
 export async function lookupSpecies(name: string): Promise<SpeciesLookup | null> {
   const raw = await gbifGet<GbifMatch>(
     `/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&verbose=true`,
