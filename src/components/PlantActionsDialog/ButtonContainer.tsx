@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
-import { useEffect, useState } from "react";
-import { useRouter } from "waku";
+import { useState } from "react";
 import { apiClient } from "../../api/client.ts";
+import { useMutation } from "../../hooks/useMutation.ts";
 import { frames, notebook, press } from "../../styles/notebook.ts";
 import { DROP_WHITE, SPROUT, TIMER } from "../icon-sprites.ts";
 import { PixelIcon } from "../PixelIcon.tsx";
@@ -37,69 +37,31 @@ const errorText = cva([notebook.error, "text-center"]);
 interface ButtonContainerProps {
   plantId: number;
   loggedIn: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
 }
 
-export function ButtonContainer({ plantId, loggedIn, open, onOpenChange }: ButtonContainerProps) {
-  const router = useRouter();
+export function ButtonContainer({ plantId, loggedIn, onClose }: ButtonContainerProps) {
   const [fertilizeToggled, setFertilizeToggled] = useState(false);
   const [delayDays, setDelayDays] = useState(DEFAULT_DELAY_DAYS);
-  const [isWatering, setIsWatering] = useState(false);
-  const [delayFailed, setDelayFailed] = useState(false);
-  const [waterFailed, setWaterFailed] = useState(false);
-
-  useEffect(() => {
-    if (!open) {
-      setFertilizeToggled(false);
-      setDelayDays(DEFAULT_DELAY_DAYS);
-      setIsWatering(false);
-      setDelayFailed(false);
-      setWaterFailed(false);
-    }
-  }, [open]);
+  const water = useMutation();
+  const delay = useMutation();
+  const disabled = !loggedIn || water.pending || delay.pending;
+  const param = { id: String(plantId) };
 
   const handleDelay = async () => {
-    if (delayDays < 1) return;
-    setDelayFailed(false);
-    try {
-      const res = await apiClient.api.plants[":id"].delay.$post({
-        param: { id: String(plantId) },
-        json: { numDays: delayDays },
-      });
-      if (!res.ok) {
-        setDelayFailed(true);
-        return;
-      }
-    } catch {
-      setDelayFailed(true);
-      return;
-    }
-    onOpenChange(false);
-    router.reload();
+    const ok = await delay.send(
+      () => apiClient.api.plants[":id"].delay.$post({ param, json: { numDays: delayDays } }),
+      "Couldn't delay",
+    );
+    if (ok) onClose();
   };
 
   const handleWater = async () => {
-    setIsWatering(true);
-    setWaterFailed(false);
-    try {
-      const res = await apiClient.api.plants[":id"].water.$post({
-        param: { id: String(plantId) },
-        json: { fertilized: fertilizeToggled },
-      });
-      if (!res.ok) {
-        setWaterFailed(true);
-        return;
-      }
-      setFertilizeToggled(false);
-    } catch {
-      setWaterFailed(true);
-      return;
-    } finally {
-      setIsWatering(false);
-    }
-    onOpenChange(false);
-    router.reload();
+    const ok = await water.send(
+      () => apiClient.api.plants[":id"].water.$post({ param, json: { fertilized: fertilizeToggled } }),
+      "Couldn't water",
+    );
+    if (ok) onClose();
   };
 
   return (
@@ -108,10 +70,10 @@ export function ButtonContainer({ plantId, loggedIn, open, onOpenChange }: Butto
         className={waterButton()}
         type="button"
         onClick={handleWater}
-        disabled={!loggedIn || isWatering}
+        disabled={disabled}
         aria-label="Water plant"
       >
-        <PixelIcon sprite={DROP_WHITE} scale={2} className={waterIcon({ watering: isWatering })} />
+        <PixelIcon sprite={DROP_WHITE} scale={2} className={waterIcon({ watering: water.pending })} />
       </button>
       <Toggle
         pressed={fertilizeToggled}
@@ -134,20 +96,20 @@ export function ButtonContainer({ plantId, loggedIn, open, onOpenChange }: Butto
           className={delayButton()}
           type="button"
           onClick={handleDelay}
-          disabled={!loggedIn}
+          disabled={disabled}
           aria-label="Delay watering"
         >
           <PixelIcon sprite={TIMER} />
         </button>
       </div>
-      {waterFailed && (
+      {water.error && (
         <p className={errorText()} role="alert">
-          Couldn't water
+          {water.error}
         </p>
       )}
-      {delayFailed && (
+      {delay.error && (
         <p className={errorText()} role="alert">
-          Couldn't delay
+          {delay.error}
         </p>
       )}
     </div>

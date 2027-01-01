@@ -2,8 +2,8 @@
 
 import { cva } from "class-variance-authority";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "waku";
 import { apiClient } from "../api/client.ts";
+import { useMutation } from "../hooks/useMutation.ts";
 import { usePlantLocation } from "../hooks/usePlantLocation.ts";
 import { useSession } from "../hooks/useSession.ts";
 import { frames, notebook } from "../styles/notebook.ts";
@@ -66,7 +66,6 @@ interface PlantListClientProps {
 
 export function PlantListClient({ plants: allPlants, garden }: PlantListClientProps) {
   const { loggedIn } = useSession();
-  const router = useRouter();
   const [location, setLocation] = usePlantLocation();
   const plants = useMemo(() => allPlants.filter((p) => p.location === location), [allPlants, location]);
   const rows = useMemo(
@@ -75,8 +74,7 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
   );
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
-  const [pending, setPending] = useState(false);
-  const [addFailed, setAddFailed] = useState(false);
+  const { send, pending, error, clearError } = useMutation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -89,21 +87,11 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
       setAdding(false);
       return;
     }
-    setPending(true);
-    setAddFailed(false);
-    try {
-      const res = await apiClient.api.plants.$post({ json: { name, location } });
-      if (!res.ok) {
-        setAddFailed(true);
-        return;
-      }
-      setDraft("");
-      router.reload();
-    } catch {
-      setAddFailed(true);
-    } finally {
-      setPending(false);
-    }
+    const ok = await send(
+      () => apiClient.api.plants.$post({ json: { name, location } }),
+      "Couldn't add plant",
+    );
+    if (ok) setDraft("");
   };
 
   const handleSproutClick = () => {
@@ -146,7 +134,7 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
                 value={draft}
                 onChange={(e) => {
                   setDraft(e.target.value);
-                  setAddFailed(false);
+                  clearError();
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -156,7 +144,7 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
                   if (e.key === "Escape") {
                     setAdding(false);
                     setDraft("");
-                    setAddFailed(false);
+                    clearError();
                   }
                 }}
                 onBlur={() => {
@@ -168,9 +156,9 @@ export function PlantListClient({ plants: allPlants, garden }: PlantListClientPr
               />
             </div>
           )}
-          {addFailed && (
+          {error && (
             <p className={addError()} role="alert">
-              Couldn't add plant
+              {error}
             </p>
           )}
           {location === "outdoor" && (

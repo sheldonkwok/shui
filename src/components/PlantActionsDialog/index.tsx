@@ -2,7 +2,6 @@
 
 import { cva } from "class-variance-authority";
 import { useEffect, useState } from "react";
-import { useRouter } from "waku";
 import { useSession } from "../../hooks/useSession.ts";
 import { useWaterings } from "../../hooks/useWaterings.ts";
 import type { PlantLocation } from "../../types.ts";
@@ -57,7 +56,6 @@ export function PlantActionsDialog({
   open,
   onOpenChange,
 }: PlantActionsDialogProps) {
-  const router = useRouter();
   const { loggedIn } = useSession();
   const outdoor = location === "outdoor";
   const { waterings, reload } = useWaterings(plantId, open && !outdoor);
@@ -81,27 +79,14 @@ export function PlantActionsDialog({
             loggedIn={loggedIn}
             onSelectWatering={setEditingId}
             onBack={() => setEditingId(null)}
-            onChanged={() => {
-              reload();
-              router.reload();
-            }}
+            onChanged={reload}
           />
         ) : (
           <div className={outdoor ? outdoorBlock() : actionsBody()}>
             <div className={outdoor ? undefined : nameCell()}>
               <div className={nameBlock()}>
-                <EditableName
-                  plantId={plantId}
-                  plantName={plantName}
-                  onRenamed={() => router.reload()}
-                  canEdit={loggedIn}
-                />
-                <EditableSpecies
-                  plantId={plantId}
-                  species={species}
-                  onClassified={() => router.reload()}
-                  canEdit={loggedIn}
-                />
+                <EditableName plantId={plantId} plantName={plantName} canEdit={loggedIn} />
+                <EditableSpecies plantId={plantId} species={species} canEdit={loggedIn} />
               </div>
             </div>
             {!outdoor && (
@@ -122,8 +107,7 @@ export function PlantActionsDialog({
                   <ButtonContainer
                     plantId={plantId}
                     loggedIn={loggedIn}
-                    open={open}
-                    onOpenChange={onOpenChange}
+                    onClose={() => onOpenChange(false)}
                   />
                 </div>
               </>

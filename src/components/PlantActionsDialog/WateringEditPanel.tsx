@@ -1,8 +1,9 @@
 "use client";
 
 import { cva } from "class-variance-authority";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { apiClient } from "../../api/client.ts";
+import { useMutation } from "../../hooks/useMutation.ts";
 import { frames, notebook, press } from "../../styles/notebook.ts";
 import { cls } from "../../styles/palette.ts";
 import type { WateringEntry } from "../../types.ts";
@@ -55,8 +56,7 @@ export function WateringEditPanel({
   onBack,
   onChanged,
 }: WateringEditPanelProps) {
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { send, pending, error } = useMutation();
   const wateredAt = new Date(watering.wateringTime);
 
   const sameDay = useMemo(() => {
@@ -65,43 +65,24 @@ export function WateringEditPanel({
   }, [waterings, watering.wateringTime]);
   const position = sameDay.findIndex((w) => w.id === watering.id);
 
+  const param = { id: String(plantId), wateringId: String(watering.id) };
+
   const handleFlagChange = async (patch: { fertilized?: boolean; repot?: boolean }) => {
-    setPending(true);
-    setFailed(false);
-    try {
-      const res = await apiClient.api.plants[":id"].waterings[":wateringId"].$patch({
-        param: { id: String(plantId), wateringId: String(watering.id) },
-        json: patch,
-      });
-      if (!res.ok) {
-        setFailed(true);
-        return;
-      }
-      onChanged();
-    } catch {
-      setFailed(true);
-    } finally {
-      setPending(false);
-    }
+    const ok = await send(
+      () => apiClient.api.plants[":id"].waterings[":wateringId"].$patch({ param, json: patch }),
+      "Couldn't save changes",
+    );
+    if (ok) onChanged();
   };
 
   const handleDelete = async () => {
-    setPending(true);
-    setFailed(false);
-    try {
-      const res = await apiClient.api.plants[":id"].waterings[":wateringId"].$delete({
-        param: { id: String(plantId), wateringId: String(watering.id) },
-      });
-      if (!res.ok) {
-        setFailed(true);
-        return;
-      }
+    const ok = await send(
+      () => apiClient.api.plants[":id"].waterings[":wateringId"].$delete({ param }),
+      "Couldn't save changes",
+    );
+    if (ok) {
       onChanged();
       onBack();
-    } catch {
-      setFailed(true);
-    } finally {
-      setPending(false);
     }
   };
 
@@ -187,9 +168,9 @@ export function WateringEditPanel({
           Delete
         </button>
       </div>
-      {failed && (
+      {error && (
         <p className={panelError()} role="alert">
-          Couldn't save changes
+          {error}
         </p>
       )}
     </div>
